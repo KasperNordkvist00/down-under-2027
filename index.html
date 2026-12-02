@@ -177,6 +177,19 @@ body.planning .ctrl,body.planning .card,body.planning .leg,body.planning .scene{
 .seg2 button small{display:block;font-weight:400;font-size:11px;opacity:.8}.seg2 button.on{background:#3CCFC0;border-color:#3CCFC0;color:#0E2A38}
 .card .cta{margin-top:14px;font-size:15px;padding:12px 18px;min-height:46px}
 @media(max-width:700px){.planner{left:0;right:0;width:auto;top:auto;bottom:0;height:62vh;border-radius:18px 18px 0 0;transform:translateY(105%)}}
+.phelp{font-size:13px;opacity:.8;margin:0 0 10px}
+.pst .pl{display:flex;gap:10px;align-items:center;min-width:0}
+.pst.cust{background:rgba(255,215,168,.1)}
+.pdel{border:0;background:rgba(244,238,226,.14);color:#F4EEE2;width:26px;height:26px;border-radius:50%;cursor:pointer;flex:none;font-size:15px;line-height:1}
+.pa{grid-column:1/-1;font-size:13px}.pa summary{cursor:pointer;opacity:.85;padding:2px 0;font-size:12px}
+.pa1{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid rgba(244,238,226,.08);cursor:pointer}.pa1 span{flex:1}.pa1 em{font-style:normal;font-size:12px;opacity:.75;white-space:nowrap}
+.pa1 input{width:18px;height:18px;accent-color:#3CCFC0;flex:none}.pa1.own span{color:#FFD7A8}
+.padd{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.padd input,.pnew select,.pnew input{background:rgba(244,238,226,.1);border:1px solid rgba(244,238,226,.25);color:#F4EEE2;border-radius:8px;padding:8px;font:14px 'DM Sans',Arial;min-height:38px}
+.padd input[name=t]{flex:1 1 160px}.padd input[name=kr]{width:96px}
+.padd button{border:0;background:#3CCFC0;color:#0E2A38;border-radius:8px;padding:8px 12px;font:700 13px 'DM Sans',Arial;cursor:pointer}
+.pnew{margin-top:16px;padding:12px;border-radius:14px;background:rgba(255,215,168,.08)}.pnew h3{margin:0 0 8px;font-size:16px}
+.pnew form{display:flex;flex-direction:column;gap:8px}.pnew select option{color:#0E2A38}.pafter{display:flex;gap:8px;align-items:center;font-size:13px}.pafter select{flex:1}
+.pnew .start{margin:0;font-size:15px;padding:10px 16px;min-height:42px;align-self:flex-start}.phint{font-size:12px;color:#FFD7A8;margin:0}
 </style>
 </head>
 <body>
@@ -385,10 +398,10 @@ const INTL={arn_pqc:L('plane','Arlanda → Phu Quoc',[P.arn,P.pqc],'ca 18–24 h
  sin_cns:L('plane','Singapore → Cairns',[P.sin,P.cns],'ca 6 h 20 min, direkt',6.3,'ca 2 500–5 000 kr',3750,{arc:1,day:1}),
  arn_cns:L('plane','Arlanda → Cairns via Singapore',[P.arn,P.sin,P.cns],'ca 24–30 h, 1–2 byten',27,'ca 7 000–11 000 kr enkel',9500,{arc:1,day:1}),
  home:L('plane','Sydney → Arlanda',[P.syd_ap,P.sin,P.arn],'ca 24–28 h, 1–2 byten',26,'ca 6 000–10 000 kr enkel',8000,{arc:1,day:1})};
-const PLAN0={off:[],n:{},alt:{}};
+const PLAN0={off:[],n:{},alt:{},acts:{},custom:[]};
 let PLAN=JSON.parse(JSON.stringify(PLAN0));
-const isOn=id=>id==='arn'||id==='home'||!PLAN.off.includes(id);
-const nights=id=>PLAN.n[id]!=null?PLAN.n[id]:(DEFN[id]||0);
+const isOn=id=>id==='arn'||id==='home'||!PLAN.off.includes(id);const DEFN_C=id=>id[0]==='c'?2:0;
+const nights=id=>PLAN.n[id]!=null?PLAN.n[id]:(DEFN[id]||DEFN_C(id));
 const hubOf=id=>DEF[id]&&DEF[id].hub;
 P.mcy=[-26.60,153.09];
 const AP={cns:{n:'Cairns',c:'CNS',ll:P.cns},tsv:{n:'Townsville',c:'TSV',ll:P.tsv},
@@ -421,28 +434,59 @@ function flyStretch(a,b){const A=AP[a],B=AP[b];if(!A||!B||A.c===B.c)return null;
 const STRETCH_DEF={'byr>syd':'fly'};
 const sh=ls=>ls.reduce((a,l)=>a+(l.h||0),0);
 function stretchOpts(a,b){const bus=busStretch(a,b),fly=flyStretch(a,b);const ok=fly&&sh(bus)>=4&&sh(fly)<sh(bus)*.75;return{bus,fly:ok?fly:null}}
-function corridor(a,b,used){if(!a||a===b||HUBS.indexOf(a)>HUBS.indexOf(b))return [];const key=a+'>'+b,o=stretchOpts(a,b);if(o.fly)used.push(key);const ch=PLAN.alt[key]||STRETCH_DEF[key]||'bus';return (ch==='fly'&&o.fly?o.fly:o.bus).map(l=>Object.assign({},l))}
-function legsBetween(a,b,used){if(a==='pqc'&&b==='home')return [L('plane','Phu Quoc → Arlanda',[P.pqc,P.arn],'ca 18–24 h',21,'ca 6 000–9 000 kr',7500,{arc:1,day:1})];if(DIRECT[a+'>'+b])return DIRECT[a+'>'+b].slice();
+function corridor(a,b,used){if(!a||a===b)return [];if(HUBS.indexOf(a)>HUBS.indexOf(b)){const o=busStretch(b,a);const p=[];o.slice().reverse().forEach(l=>rev(l.p).forEach(q=>p.push(q)));const h=sh(o);return [L('bus','Buss '+NN[a]+' → '+NN[b],p,'ca '+String(Math.round(h*2)/2).replace('.',',')+' h',h,PASS,0,{pass:1})]}const key=a+'>'+b,o=stretchOpts(a,b);if(o.fly)used.push(key);const ch=PLAN.alt[key]||STRETCH_DEF[key]||'bus';return (ch==='fly'&&o.fly?o.fly:o.bus).map(l=>Object.assign({},l))}
+function direct(x,y){const d=km(x.ll,y.ll);if(d<12)return [];if(d>600)return [flight(x,y,', ungefär')];const bus=d>120,h=d/65;return [L(bus?'bus':'car',(bus?'Buss ':'Bil/taxi ')+x.n+' → '+y.n,[x.ll,y.ll],'ca '+hm(h),h,bus?'ca '+fmtk(r50(d*1.3))+' kr':'kort sträcka',bus?r50(d*1.3):0)]}
+const isC=id=>id&&id[0]==='c';const cPt=id=>{const c=PLAN.custom.find(x=>x.id===id);return{n:c.name,ll:c.ll}};const hPt=h=>({n:NN[h],ll:HLL[h]});
+function legsBetween(a,b,used){
+ if(isC(a)||isC(b)){let pre=[],from;
+  if(isC(a))from=cPt(a);else if(a==='arn'){pre=[INTL.arn_cns];from=hPt('cns')}else if(a==='pqc'){pre=[INTL.pqc_sin,INTL.sin_cns];from=hPt('cns')}else{pre=(DEF[a].out||[]).slice();from=hPt(DEF[a].outHub||DEF[a].hub)}
+  if(b==='home')return pre.concat(direct(from,hPt('syd')),[INTL.home]);
+  if(isC(b))return pre.concat(direct(from,cPt(b)));
+  return pre.concat(direct(from,hPt(DEF[b].hub)),DEF[b].in||[])}if(a==='pqc'&&b==='home')return [L('plane','Phu Quoc → Arlanda',[P.pqc,P.arn],'ca 18–24 h',21,'ca 6 000–9 000 kr',7500,{arc:1,day:1})];if(DIRECT[a+'>'+b])return DIRECT[a+'>'+b].slice();
  if(b==='home'){const from=a==='pqc'?null:(DEF[a].outHub||DEF[a].hub);return (DEF[a].out||[]).concat(corridor(from,'syd',used),[INTL.home])}
  const to=hubOf(b),inl=DEF[b].in||[];
  if(a==='arn')return b==='pqc'?[INTL.arn_pqc]:[INTL.arn_cns].concat(corridor('cns',to,used),inl);
  if(a==='pqc')return [INTL.pqc_sin,INTL.sin_cns].concat(corridor('cns',to,used),inl);
  const from=DEF[a].outHub||DEF[a].hub;let l=(DEF[a].out||[]).concat(corridor(from,to,used),inl);
- if(!l.length)l=[L('car','Vidare i '+(NN[to]||'stan'),[BSTOPS[IDS.indexOf(a)].ll,BSTOPS[IDS.indexOf(b)].ll],'kort sträcka',0.3,'–')];return l}
+ if(!l.length)l=[L('car','Vidare i '+(NN[to]||'stan'),[baseOf(a).ll,baseOf(b).ll],'kort sträcka',0.3,'–')];return l}
 const MON=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 const D0=Date.UTC(2026,11,31),DEADLINE=57;
 const dt=d=>{const x=new Date(D0+d*864e5);return[x.getUTCDate(),MON[x.getUTCMonth()]]};
 const span=(a,b)=>{const[x,m1]=dt(a),[y,m2]=dt(b);return m1===m2?`${x}–${y} ${m2}`:`${x} ${m1}–${y} ${m2}`};
 let ROUTE=null;
-function buildRoute(){const ids=IDS.filter(isOn);const stops=[],legs=[null],media=[],reg=[];let day=0,k=0,used=[];
+// activities per stop: [title, kr for two]
+const ACTS={pqc:[['Sao Beach – vit sand och turkost vatten',0],['Linbanan över havet till Hòn Thơm',600],['Båttur med snorkling',600],['Solnedgång i Sunset Town',0]],
+ dain:[['Krokodilkryssning på Daintree River',400],['Guidad djungeltrek och nattvandring',1400],['Mount Sorrow Ridge – 7 km till 680 m',0],['Bad i Mossman Gorge',0]],
+ dyk:[['PADI Open Water inkl. 2 nätter på båten',18200],['Nattdyk och sova ombord',0]],
+ mag:[['Forts Walk med vilda koalor',0],['Öppen hyrbil runt ön en dag',700],['Solnedgång i Horseshoe Bay',0]],
+ wh:[['Segling 2 dagar / 2 nätter inkl. mat',10000],['Utsikten över Hill Inlet',0],['Snorkla på kantreven',0]],
+ lei:[['Guidat dyk eller snorkeltur med mantor',1400],['Sköldpaddor som lägger ägg på kvällen',0],['Surf i Agnes Water på vägen',0]],
+ kg:[['Guidad 4WD-tur 2–3 dagar',6800],['Bada i Lake McKenzie',0],['Flyt nedför Eli Creek',0]],
+ noo:[['Kustleden i Noosa National Park',0],['Kajak i Noosa Everglades',1600],['Hastings Street',0]],
+ bne:[['Lone Pine Koala Sanctuary',800],['Story Bridge Adventure Climb',2300],['South Bank och Streets Beach',0]],
+ byr:[['Lysmasktur i Springbrook',2000],['Kajak bland delfiner',1100],['Soluppgång vid Cape Byron',0]],
+ syd:[['BridgeClimb över hamnen',4800],['Surflektion på Manly eller Bondi',900],['Bondi → Coogee längs kusten',0],['Operahuset och Circular Quay',0]],
+ blue:[['Scenic World',800],['Three Sisters från Echo Point',0],['Wentworth Falls',0]],
+ hun:[['Vinprovning på 3–4 vingårdar',800],['Ost och choklad i Pokolbin',0],['Bo över på en vingård',0]],
+ food:[['Finkrog: Saint Peter eller Sixpenny',3800],['Bennelong inne i Operahuset',2700],['Lunch på Bathers’ Pavilion',0]]};
+const PRESETS=[['Port Douglas',[-16.48,145.46]],['Mission Beach',[-17.87,146.11]],['Agnes Water & 1770',[-24.21,151.90]],['Rainbow Beach',[-25.90,153.09]],['Mooloolaba (Sunshine Coast)',[-26.68,153.12]],['North Stradbroke Island',[-27.43,153.53]],['Gold Coast (Surfers Paradise)',[-28.00,153.43]],['Coffs Harbour',[-30.30,153.11]],['Port Macquarie',[-31.43,152.91]],['Port Stephens',[-32.72,152.11]],['Jervis Bay',[-35.05,150.70]],['Melbourne',[-37.81,144.96]],['Great Ocean Road (Lorne)',[-38.54,143.98]],['Uluru',[-25.34,131.04]],['Tasmanien (Hobart)',[-42.88,147.33]]];
+const HLL={cns:P.cns,tsv:P.tsv,air:P.air,bnd:P.bnd,hvb:P.hvb,rbw:P.rbw,noo:P.noo,bne:P.bne,byr:P.byr,syd:P.syd};
+const actOf=id=>{const a=(PLAN.acts&&PLAN.acts[id])||{};const base=(ACTS[id]||[]).map((x,i)=>({t:x[0],kr:x[1],i,on:!(a.off||[]).includes(i)}));const add=(a.add||[]).map((x,j)=>({t:x.t,kr:x.kr||0,j,on:true,own:1}));return base.concat(add)};
+const actCost=id=>actOf(id).filter(x=>x.on).reduce((s,x)=>s+x.kr,0);
+function customDef(c){let best='syd',bd=1e9;HUBS.forEach(h=>{const d=km(HLL[h],c.ll);if(d<bd){bd=d;best=h}});return{hub:best,act:0,room:1300,in:[],out:[]}}
+function effIds(){const out=[];IDS.forEach(id=>{out.push(id);(PLAN.custom||[]).filter(c=>c.after===id).forEach(c=>out.push(c.id))});return out}
+const baseOf=id=>{const c=(PLAN.custom||[]).find(c=>c.id===id);if(c)return{ll:c.ll,z:11,name:c.name,hand:'Vårt eget tillägg',lead:'Ett resmål vi lagt till själva i planeraren.',must:[],custom:1};return BSTOPS[IDS.indexOf(id)]};
+function buildRoute(){(PLAN.custom||[]).forEach(c=>DEF[c.id]=customDef(c));
+ const ids=effIds().filter(isOn);const stops=[],legs=[null],media=[],reg=[];let day=0,k=0,used=[];
  const T={transport:0,stay:0,food:0,other:0,bus:0,fly:0,boat:0,car:0,pass:false};
- ids.forEach((id,n)=>{const bi=IDS.indexOf(id),b=BSTOPS[bi];const s=Object.assign({},b,{id});
+ ids.forEach((id,n)=>{const bi=IDS.indexOf(id),b=baseOf(id);const s=Object.assign({},b,{id});
   if(n>0){const u=[];const lg=legsBetween(ids[n-1],id,u);lg.used=u;used=used.concat(u);legs.push(lg);lg.forEach(l=>{day+=l.day||0;T.transport+=2*(l.kr||0);if(l.pass)T.pass=true;const kk=l.m==='plane'||l.m==='small'?'fly':l.m==='bus'?'bus':(l.m==='car'||l.m==='wd')?'car':'boat';T[kk]+=l.h||0})}
   const nn=id==='arn'||id==='home'?0:nights(id);s.nights=nn;s.from=day;s.to=day+nn;
   if(id==='arn')s.eye='Avresa · 31 dec';else if(id==='home'){const[x,m]=dt(day);s.eye='Hemma · '+x+' '+m}
   else{if(id!=='pqc')k++;s.eye=(id==='pqc'?'Asienstopp':'Stopp '+k)+' · '+span(day,day+nn)+' · '+nn+(nn===1?' natt':' nätter')}
-  if(DEF[id]){const d=DEF[id];s.cost=d.act+d.room*Math.max(0,nn-(d.free||0))+(id==='pqc'?500:1000)*nn;T.stay+=d.act+d.room*Math.max(0,nn-(d.free||0));T.food+=(id==='pqc'?500:1000)*nn;if(d.car){T.transport+=d.car}}
-  day+=nn;stops.push(s);media.push(BMEDIA[bi]);reg.push(BREG[bi])});
+  if(DEF[id]){const d=DEF[id],act=actCost(id),acts=actOf(id).filter(x=>x.on);if(acts.length)s.must=acts.map(x=>x.t);else if(b.custom)s.must=['Inga aktiviteter tillagda än'];
+   const room=d.room*Math.max(0,nn-(d.free||0));s.cost=act+room+(id==='pqc'?500:1000)*nn;T.stay+=act+room;T.food+=(id==='pqc'?500:1000)*nn;if(d.car){T.transport+=d.car}}
+  day+=nn;stops.push(s);media.push(bi>=0?BMEDIA[bi]:{});reg.push(bi>=0?BREG[bi]:.3)});
  if(isOn('blue')||isOn('hun'))T.transport+=2300;
  if(T.pass)T.transport+=6600;T.transport+=1400;
  T.other=4000+280+(isOn('pqc')?540:0)+10000;
@@ -451,7 +495,11 @@ function buildRoute(){const ids=IDS.filter(isOn);const stops=[],legs=[null],medi
 function saveState(){try{localStorage.setItem('du27plan',JSON.stringify(PLAN))}catch(e){}}
 function loadState(){let s=null;const h=location.hash.match(/plan=([^&]+)/);if(h){try{s=JSON.parse(decodeURIComponent(h[1]))}catch(e){}}
  if(!s){try{s=JSON.parse(localStorage.getItem('du27plan')||'null')}catch(e){}}
- if(s&&typeof s==='object'){PLAN={off:Array.isArray(s.off)?s.off.filter(x=>DEFN[x]!=null):[],n:{},alt:{}};Object.keys(s.n||{}).forEach(k=>{if(DEFN[k]!=null)PLAN.n[k]=Math.max(1,Math.min(21,+s.n[k]||DEFN[k]))});Object.keys(s.alt||{}).forEach(k=>{const q=k.split('>');if(q.length===2&&HUBS.includes(q[0])&&HUBS.includes(q[1])&&(s.alt[k]==='bus'||s.alt[k]==='fly'))PLAN.alt[k]=s.alt[k]})}}
+ if(s&&typeof s==='object'){PLAN={off:Array.isArray(s.off)?s.off.filter(x=>DEFN[x]!=null):[],n:{},alt:{}};Object.keys(s.n||{}).forEach(k=>{if(DEFN[k]!=null)PLAN.n[k]=Math.max(1,Math.min(21,+s.n[k]||DEFN[k]))});Object.keys(s.alt||{}).forEach(k=>{const q=k.split('>');if(q.length===2&&HUBS.includes(q[0])&&HUBS.includes(q[1])&&(s.alt[k]==='bus'||s.alt[k]==='fly'))PLAN.alt[k]=s.alt[k]});
+  PLAN.custom=(Array.isArray(s.custom)?s.custom:[]).filter(c=>c&&typeof c.name==='string'&&Array.isArray(c.ll)&&c.ll.length===2&&isFinite(c.ll[0])&&isFinite(c.ll[1])&&IDS.concat((s.custom||[]).map(x=>x.id)).includes(c.after)).slice(0,12).map((c,i)=>({id:'c'+(i+1),name:c.name.slice(0,60),ll:[+c.ll[0],+c.ll[1]],after:c.after}));
+  const map={};(s.custom||[]).forEach((c,i)=>{if(c&&c.id)map[c.id]='c'+(i+1)});PLAN.custom.forEach(c=>{if(map[c.after])c.after=map[c.after]});
+  (s.custom||[]).forEach((c,i)=>{if(c&&c.id&&s.n&&s.n[c.id])PLAN.n['c'+(i+1)]=Math.max(1,Math.min(21,+s.n[c.id]||2))});
+  PLAN.acts={};Object.keys(s.acts||{}).forEach(k=>{const a=s.acts[k]||{},k2=map[k]||k;PLAN.acts[k2]={off:(a.off||[]).filter(Number.isInteger),add:(a.add||[]).filter(x=>x&&typeof x.t==='string').slice(0,20).map(x=>({t:x.t.slice(0,80),kr:Math.max(0,Math.min(200000,+x.kr||0))}))}})}}
 let STOPS,LEGS,MEDIA,REG;
 
 let SPEED=1;const T=ms=>ms*SPEED;
@@ -503,11 +551,12 @@ function drawPins(){const R=[];for(let i=0;i<STOPS.length;i++){const s=STOPS[i];
  if(now){const t=(performance.now()%1600)/1600;ctx.beginPath();ctx.arc(x,y,9+t*18,0,7);ctx.fillStyle=`rgba(60,207,192,${.5*(1-t)})`;ctx.fill();dirty=true}
  ctx.beginPath();ctx.arc(x,y,now?9:6,0,7);ctx.fillStyle=now?'#3CCFC0':'#FF7A50';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#F4EEE2';ctx.stroke();
  if(now||cam.z>5.5||PLANNER){ctx.font="700 13px 'DM Sans',Arial";const w=ctx.measureText(s.name).width;let bx=x+14,by=y-12;const hit=(X,Y)=>R.some(r=>X<r[0]+r[2]&&X+w+16>r[0]&&Y<r[1]+24&&Y+24>r[1]);if(hit(bx,by)){bx=x-14-w-16;if(hit(bx,by)){by=y+6;bx=x+14;if(hit(bx,by))continue}}R.push([bx,by,w+16]);ctx.fillStyle='rgba(11,42,58,.9)';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,w+16,24,8):ctx.rect(bx,by,w+16,24);ctx.fill();ctx.fillStyle='#F4EEE2';ctx.textAlign='left';ctx.fillText(s.name,bx+8,by+16.5)}}}
+function drawPick(){if(!(PLANNER&&PICK&&PICKLL))return;const[x,y]=toPx(PICKLL[0],PICKLL[1]);ctx.beginPath();ctx.arc(x,y,10,0,7);ctx.fillStyle='#FFD7A8';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#0E2A38';ctx.stroke()}
 function drawVeh(){if(!VEH)return;const M=MODES[VEH.m];const[x,y]=toPx(VEH.pos[0],VEH.pos[1]);ctx.beginPath();ctx.arc(x,y+3,23,0,7);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill();ctx.beginPath();ctx.arc(x,y,23,0,7);ctx.fillStyle=M.c;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#F4EEE2';ctx.stroke();
  ctx.save();ctx.translate(x,y);if(M.ic==='plane')ctx.rotate(VEH.ang||0);ctx.translate(-13,-13);ctx.scale(26/24,26/24);ctx.fillStyle='#0E2A38';ICONP[M.ic].forEach(p=>ctx.fill(p));ctx.restore()}
 let TRAILS=[],LIVE=null,VEH=null,pinUpto=0;
 function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0A2230';ctx.fillRect(0,0,W,H);drawTiles();ctx.fillStyle=VIGN;ctx.fillRect(0,0,W,H);
- drawLabels();for(const s of TRAILS)drawLine(segPts(s),MODES[s.m]);if(LIVE)drawLine(LIVE.pts,MODES[LIVE.m]);drawPins();drawVeh()}
+ drawLabels();for(const s of TRAILS)drawLine(segPts(s),MODES[s.m]);if(LIVE)drawLine(LIVE.pts,MODES[LIVE.m]);drawPins();drawPick();drawVeh()}
 let lastEvict=0;function loop(now){if(dirty){dirty=false;draw()}if(now-lastEvict>2000){lastEvict=now;evict()}requestAnimationFrame(loop)}
 
 // ---------- camera ----------
@@ -618,36 +667,62 @@ function openPlanner(){token++;camAnim=null;setPlaying(false);clearTimeout(holdT
 function closePlanner(){PLANNER=false;document.body.classList.remove('planning');$('planner').classList.remove('show');dirty=true}
 function segOpt(key,v){const[a,b]=key.split('>');const ls=stretchOpts(a,b)[v]||[];return{h:sh(ls),c:ls.reduce((x,l)=>x+2*(l.kr||0),0)}}
 function segRow(key){const[a,b]=key.split('>');const cur=PLAN.alt[key]||STRETCH_DEF[key]||'bus';return `<div class="pseg"><span class="pk">${NN[a]} → ${NN[b]}</span><div class="seg2">`+['bus','fly'].map(v=>{const o=segOpt(key,v);return `<button type="button" data-seg="${key}" data-v="${v}" class="${cur===v?'on':''}">${ICO[v]} ${v==='bus'?'Buss':'Flyg'} ${fh(o.h)}<small>${o.c?fk(o.c)+' för två':'ingår i busspasset'}</small></button>`}).join('')+`</div></div>`}
-function renderPlanner(){const T=ROUTE;const over=T.days-DEADLINE;const[hx,hm]=dt(T.days);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const OPEN=new Set();let PICK=false,PICKLL=null,NEWSEL=null;
+function nearestAfter(ll){let best='arn',bd=1e9;for(let i=1;i<STOPS.length-1;i++){const a=STOPS[i],b=STOPS[i+1];const bl=b.home?a.ll:b.ll;const d=km(a.ll,ll)+km(ll,bl)-km(a.ll,bl);if(d<bd){bd=d;best=a.id}}return best}
+function actsHtml(id){const A=actOf(id),on=A.filter(x=>x.on).length;return `<details class="pa" data-oid="${id}" ${OPEN.has(id)?'open':''}><summary>Aktiviteter · ${on} av ${A.length} valda</summary>`+
+ A.map(x=>x.own?`<div class="pa1 own"><span>★ ${esc(x.t)}</span><em>${x.kr?fk(x.kr):'–'}</em><button type="button" class="pdel" data-delact="${id}" data-j="${x.j}" aria-label="Ta bort">×</button></div>`
+  :`<label class="pa1"><input type="checkbox" data-act="${id}" data-i="${x.i}" ${x.on?'checked':''}><span>${esc(x.t)}</span><em>${x.kr?fk(x.kr):'gratis'}</em></label>`).join('')+
+ `<form class="padd" data-addact="${id}"><input name="t" maxlength="80" placeholder="Lägg till, t.ex. ett tips från en vän" required><input name="kr" type="number" min="0" step="50" placeholder="kr för två"><button type="submit">Lägg till</button></form></details>`}
+function renderPlanner(){const T=ROUTE;const over=T.days-DEADLINE;const[hx,hm2]=dt(T.days);
  const usedAt={};LEGS.forEach((l,n)=>{if(l&&l.used)usedAt[n]=l.used});
  const pos={};STOPS.forEach((s,n)=>pos[s.id]=n);
  let h=`<header class="ph"><div><p class="eyebrow">Planeringsläge</p><h2>Planera resan</h2></div><button type="button" class="px" id="pClose" aria-label="Stäng">×</button></header>
+ <p class="phelp">Bocka ur stopp eller aktiviteter ni vill skippa, ändra nätter och välj buss eller flyg. Egna resmål lägger ni till längst ned.</p>
  <div class="psum">
   <div class="pbig"><b>${fk(T.total)}</b><span>för två · ${fk(T.total/2)} per person</span></div>
-  <div class="pdays ${over>0?'bad':'ok'}"><b>${T.days} dagar</b><span>31 dec → ${hx} ${hm} · ${over>0?over+(over===1?' dag':' dagar')+' för mycket':over===0?'precis till 26 feb':(-over)+(over===-1?' dag':' dagar')+' kvar till 26 feb'}</span></div>
+  <div class="pdays ${over>0?'bad':'ok'}"><b>${T.days} dagar</b><span>31 dec → ${hx} ${hm2} · ${over>0?over+(over===1?' dag':' dagar')+' för mycket':over===0?'precis till 26 feb':(-over)+(over===-1?' dag':' dagar')+' kvar till 26 feb'}</span></div>
   <p class="pbr">Transport ${fk(T.transport)} · Boende & aktiviteter ${fk(T.stay)} · Mat ${fk(T.food)} · Försäkring, visum & buffert ${fk(T.other)}</p>
   <p class="pbr">Restid: ✈️ ${fh(T.fly)} · 🚌 ${fh(T.bus)} · 🚗 ${fh(T.car)} · ⛵ ${fh(T.boat)}</p>
   <div class="pbtns"><button type="button" class="start" id="pPlay">Spela den här rutten ▶</button><button type="button" class="pill" id="pCopy">Kopiera länk</button><button type="button" class="pill" id="pReset">Återställ</button></div>
   <p class="pmsg" id="pMsg" aria-live="polite"></p>
  </div><ol class="plist">`;
  h+=`<li class="pfix">✈️ Avresa Arlanda · 31 dec</li>`;if(usedAt[1])usedAt[1].forEach(k=>h+=segRow(k));
- IDS.forEach(id=>{if(id==='arn'||id==='home')return;const on=isOn(id),b=BSTOPS[IDS.indexOf(id)],n=pos[id];const s=on?STOPS[n]:null;const nn=nights(id);
-  h+=`<li class="pst ${on?'':'off'}"><label><input type="checkbox" data-id="${id}" ${on?'checked':''}><span><b>${b.name}</b><small>${on?span(s.from,s.to):'bortvald'}</small></span></label>
-   <div class="pn"><button type="button" data-n="${id}" data-d="-1" ${!on||nn<=(MINN[id]||1)?'disabled':''} aria-label="En natt mindre">−</button><span>${nn} n</span><button type="button" data-n="${id}" data-d="1" ${!on?'disabled':''} aria-label="En natt mer">+</button></div>
-   <span class="pc">${on?fk(s.cost):''}</span></li>`;
+ effIds().forEach(id=>{if(id==='arn'||id==='home')return;const on=isOn(id),b=baseOf(id),n=pos[id];const s=on?STOPS[n]:null;const nn=nights(id),cu=!!b.custom;
+  h+=`<li class="pst ${on?'':'off'} ${cu?'cust':''}">`+(cu?`<div class="pl"><button type="button" class="pdel" data-delstop="${id}" aria-label="Ta bort ${esc(b.name)}">×</button><span><b>${esc(b.name)}</b><small>${span(s.from,s.to)} · eget tillägg</small></span></div>`
+   :`<label class="pl"><input type="checkbox" data-id="${id}" ${on?'checked':''}><span><b>${b.name}</b><small>${on?span(s.from,s.to):'bortvald'}</small></span></label>`)+
+   `<div class="pn"><button type="button" data-n="${id}" data-d="-1" ${!on||nn<=(MINN[id]||1)?'disabled':''} aria-label="En natt mindre">−</button><span>${nn} n</span><button type="button" data-n="${id}" data-d="1" ${!on?'disabled':''} aria-label="En natt mer">+</button></div>
+   <span class="pc">${on?fk(s.cost):''}</span>${on?actsHtml(id):''}</li>`;
   if(on&&usedAt[n+1])usedAt[n+1].forEach(k=>h+=segRow(k))});
- h+=`<li class="pfix">✈️ Hem till Arlanda · ${hx} ${hm}</li></ol><p class="fine">Kostnad per stopp = aktiviteter, boende och mat för två. Transport räknas i summan överst. Alla belopp är uppskattningar.</p>`;
- $('planner').innerHTML=h}
-function replan(){buildRoute();saveState();cur=0;buildDots();updDots(-1);renderPlanner();showWhole(true)}
+ h+=`<li class="pfix">✈️ Hem till Arlanda · ${hx} ${hm2}</li></ol>
+ <div class="pnew"><h3>Lägg till resmål</h3><form id="pNew">
+  <select name="place" id="pPlace"><option value="">Välj ställe …</option>${PRESETS.map((p,i)=>`<option value="${i}" ${NEWSEL===String(i)?'selected':''}>${p[0]}</option>`).join('')}<option value="pick" ${NEWSEL==='pick'?'selected':''}>Eget ställe – klicka på kartan</option></select>
+  <input name="name" id="pName" maxlength="60" placeholder="Namn på stället" ${NEWSEL==='pick'?'':'hidden'}>
+  <label class="pafter">Efter <select name="after" id="pAfter">${STOPS.filter(s=>s.id!=='home').map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
+  <button type="submit" class="start">Lägg till</button><p class="phint" id="pHint">${NEWSEL==='pick'?(PICKLL?'Vald plats ✓ – klicka igen för att flytta':'Klicka på kartan där stället ligger'):''}</p></form></div>
+ <p class="fine">Kostnad per stopp = aktiviteter, boende och mat för två. Transport räknas i summan överst. Alla belopp är uppskattningar.</p>`;
+ const sc=$('planner').scrollTop;$('planner').innerHTML=h;$('planner').scrollTop=sc;
+ $('planner').querySelectorAll('details.pa').forEach(d=>d.addEventListener('toggle',()=>{d.open?OPEN.add(d.dataset.oid):OPEN.delete(d.dataset.oid)}))}
+function replan(keep){buildRoute();saveState();cur=0;buildDots();updDots(-1);renderPlanner();if(keep){TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s)));pinUpto=STOPS.length-1;dirty=true}else showWhole(true)}
 $('planner').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='pClose'){closePlanner();jump(0);return}
  if(b.id==='pPlay'){closePlanner();setPlaying(true);jump(0);return}
  if(b.id==='pReset'){PLAN=JSON.parse(JSON.stringify(PLAN0));replan();return}
  if(b.id==='pCopy'){const u=location.origin+location.pathname+'#plan='+encodeURIComponent(JSON.stringify(PLAN));const done=()=>{const m=$('pMsg');if(m)m.textContent='Länken är kopierad – skicka den så ser andra er version.'};
   if(navigator.clipboard)navigator.clipboard.writeText(u).then(done,()=>{const m=$('pMsg');if(m)m.textContent=u});else{const m=$('pMsg');if(m)m.textContent=u}return}
+ if(b.dataset.delact){const id=b.dataset.delact;const a=PLAN.acts[id];a.add.splice(+b.dataset.j,1);replan(true);return}
+ if(b.dataset.delstop){const id=b.dataset.delstop,c=PLAN.custom.find(x=>x.id===id);PLAN.custom=PLAN.custom.filter(x=>x.id!==id);PLAN.custom.forEach(x=>{if(x.after===id)x.after=c.after});delete PLAN.n[id];if(PLAN.acts)delete PLAN.acts[id];replan();return}
  if(b.dataset.seg){PLAN.alt[b.dataset.seg]=b.dataset.v;replan();return}
  if(b.dataset.n){const id=b.dataset.n;PLAN.n[id]=Math.max(MINN[id]||1,Math.min(21,nights(id)+(+b.dataset.d)));replan();return}});
-$('planner').addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.id){const id=c.dataset.id;PLAN.off=PLAN.off.filter(x=>x!==id);if(!c.checked)PLAN.off.push(id);replan()}});
+$('planner').addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+ if(f.dataset.addact){const id=f.dataset.addact,t=f.t.value.trim();if(!t)return;PLAN.acts=PLAN.acts||{};const a=PLAN.acts[id]=PLAN.acts[id]||{off:[],add:[]};a.add=a.add||[];a.add.push({t:t.slice(0,80),kr:Math.max(0,+f.kr.value||0)});OPEN.add(id);replan(true);return}
+ if(f.id==='pNew'){const v=f.place.value;let name,ll;if(v==='pick'){name=f.name.value.trim();ll=PICKLL;if(!name||!ll){$('pHint').textContent=!ll?'Klicka på kartan där stället ligger':'Skriv ett namn på stället';return}}else if(v!==''){name=PRESETS[+v][0];ll=PRESETS[+v][1]}else return;
+  PLAN.custom=PLAN.custom||[];let i=1;while(PLAN.custom.some(c=>c.id==='c'+i))i++;const id='c'+i;PLAN.custom.push({id,name,ll,after:f.after.value});PLAN.n[id]=2;PICK=false;PICKLL=null;NEWSEL=null;replan();return}});
+$('planner').addEventListener('change',e=>{const c=e.target;
+ if(c.id==='pPlace'){NEWSEL=c.value;PICK=c.value==='pick';$('pName').hidden=!PICK;$('pHint').textContent=PICK?'Klicka på kartan där stället ligger':'';if(c.value!==''&&c.value!=='pick'){$('pAfter').value=nearestAfter(PRESETS[+c.value][1])}dirty=true;return}
+ if(c.dataset&&c.dataset.act){const id=c.dataset.act,i=+c.dataset.i;PLAN.acts=PLAN.acts||{};const a=PLAN.acts[id]=PLAN.acts[id]||{off:[],add:[]};a.off=(a.off||[]).filter(x=>x!==i);if(!c.checked)a.off.push(i);replan(true);return}
+ if(c.dataset&&c.dataset.id){const id=c.dataset.id;PLAN.off=PLAN.off.filter(x=>x!==id);if(!c.checked)PLAN.off.push(id);replan()}});
+cv.addEventListener('click',e=>{if(!PLANNER||!PICK)return;const r=cv.getBoundingClientRect(),S=scale(cam);const x=(e.clientX-r.left-cam.fx*W)/S+cam.x,y=(e.clientY-r.top-cam.fy*H)/S+cam.y;PICKLL=[Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,x*360-180];const h=$('pHint');if(h)h.textContent='Vald plats ✓ – klicka igen för att flytta';const a=$('pAfter');if(a)a.value=nearestAfter(PICKLL);dirty=true});
 $('planBtn').onclick=()=>PLANNER?closePlanner():openPlanner();
 $('cPlan').onclick=openPlanner;
 $('introPlan').onclick=e=>{e.preventDefault();openPlanner()};
