@@ -342,6 +342,7 @@ const SEG={
    L('plane','Flyg Brisbane → Bundaberg',[P.bne,P.bnd],'ca 1 h 10 min + byte',1.2,'ca 900–1 700 kr',1300,{arc:1,how:'<b>Flyg i stället för nattbuss:</b> Proserpine → Brisbane → Bundaberg tar en halv dag med bytet, mot 11–12 timmar i buss. Kolla Qantas, Virgin och Jetstar.'})]},
  'bnd-hvb':{def:'bus',bus:[L('bus','Greyhound Bundaberg → Hervey Bay',[P.bnd,[-25.03,152.50],[-25.20,152.70],P.hvb],'ca 1,5 h',1.5,PASS,0,{pass:1})]},
  'hvb-rbw':{def:'bus',bus:[L('bus','Greyhound Hervey Bay → Rainbow Beach',[P.hvb,[-25.54,152.70],[-25.73,152.59],[-25.95,152.75],[-25.93,152.98],P.rbw],'ca 3 h',3,PASS,0,{pass:1})]},
+ 'hvb-noo':{def:'bus',bus:[L('bus','Greyhound Hervey Bay → Noosa',[P.hvb,[-25.54,152.70],[-25.90,152.62],[-26.19,152.66],[-26.42,152.91],[-26.40,153.03],P.noo],'ca 4 h',4,PASS,0,{pass:1})]},
  'rbw-noo':{def:'bus',bus:[L('bus','Buss Rainbow Beach → Noosa',[P.rbw,[-26.03,152.85],[-26.19,152.66],[-26.30,152.82],[-26.42,152.91],[-26.40,153.03],P.noo],'ca 2,5–3 h',2.75,PASS,0,{pass:1})]},
  'noo-bne':{def:'bus',bus:[L('bus','Greyhound Noosa → Brisbane',[P.noo,[-26.40,153.03],[-26.48,152.95],[-26.62,152.95],[-26.80,152.98],[-27.08,152.95],[-27.30,153.00],P.bne],'ca 2,5 h',2.5,PASS,0,{pass:1})]},
  'bne-byr':{def:'bus',bus:[L('bus','Greyhound Brisbane → Byron Bay',[P.bne,[-27.60,153.10],[-27.71,153.20],[-27.99,153.34],[-28.17,153.53],[-28.24,153.55],[-28.54,153.55],P.byr],'ca 3 h',3,PASS,0,{pass:1})]},
@@ -389,8 +390,38 @@ let PLAN=JSON.parse(JSON.stringify(PLAN0));
 const isOn=id=>id==='arn'||id==='home'||!PLAN.off.includes(id);
 const nights=id=>PLAN.n[id]!=null?PLAN.n[id]:(DEFN[id]||0);
 const hubOf=id=>DEF[id]&&DEF[id].hub;
-function corridor(a,b,used){const i=HUBS.indexOf(a),j=HUBS.indexOf(b);const out=[];for(let k=i;k<j;k++){const key=HUBS[k]+'-'+HUBS[k+1],sg=SEG[key];const ch=(sg.fly&&PLAN.alt[key])||sg.def;if(sg.fly&&sg.bus)used.push(key);(sg[ch]||sg.bus||sg.fly).forEach(l=>out.push(Object.assign({},l,{fa:NN[HUBS[k]],ta:NN[HUBS[k+1]]})))}
+P.mcy=[-26.60,153.09];
+const AP={cns:{n:'Cairns',c:'CNS',ll:P.cns},tsv:{n:'Townsville',c:'TSV',ll:P.tsv},
+ air:{n:'Proserpine',c:'PPP',ll:P.ppp,g:L('bus','Shuttle Airlie Beach → Proserpine flygplats',[P.air,[-20.40,148.58],P.ppp],'ca 40 min',0.7,'ca 200 kr',200)},
+ bnd:{n:'Bundaberg',c:'BDB',ll:P.bnd},hvb:{n:'Hervey Bay',c:'HVB',ll:P.hvb},
+ rbw:{n:'Sunshine Coast',c:'MCY',ll:P.mcy,g:L('bus','Buss Rainbow Beach → Sunshine Coast flygplats',[P.rbw,[-26.03,152.85],[-26.30,152.95],[-26.45,153.05],P.mcy],'ca 2 h',2,'ca 300 kr',300)},
+ noo:{n:'Sunshine Coast',c:'MCY',ll:P.mcy,g:L('car','Shuttle Noosa → Sunshine Coast flygplats',[P.noo,[-26.48,153.08],P.mcy],'ca 30 min',0.5,'ca 150 kr',150)},
+ bne:{n:'Brisbane',c:'BNE',ll:P.bne},
+ byr:{n:'Ballina',c:'BNK',ll:P.bal,g:L('bus','Shuttle Byron → Ballina flygplats',[P.byr,[-28.70,153.57],[-28.78,153.55],P.bal],'ca 40 min',0.7,'ca 130–200 kr',170)},
+ syd:{n:'Sydney',c:'SYD',ll:P.syd_ap,g:L('car','Tåg flygplatsen ↔ stan',[P.syd,[-33.91,151.19],P.syd_ap],'ca 20 min',0.3,'ca 130 kr',130)}};
+AP.air.gi=L('bus','Shuttle Proserpine flygplats → Airlie Beach',[],'ca 40 min',0.7,'ca 200 kr',200);
+AP.noo.gi=L('car','Shuttle Sunshine Coast flygplats → Noosa',[],'ca 30 min',0.5,'ca 150 kr',150);
+AP.byr.gi=L('bus','Shuttle Ballina flygplats → Byron Bay',[],'ca 40 min',0.7,'ca 130–200 kr',170);
+AP.syd.gi=L('car','Tåg in till stan',[],'ca 20 min',0.3,'ca 130 kr',130);
+// direct domestic routes (approximate – check Qantas, Virgin, Jetstar)
+const DIR=new Set(['CNS-TSV','CNS-BNE','CNS-SYD','TSV-BNE','TSV-SYD','PPP-BNE','PPP-SYD','BDB-BNE','HVB-BNE','HVB-SYD','MCY-SYD','BNE-SYD','BNK-SYD']);
+const isDir=(x,y)=>DIR.has(x+'-'+y)||DIR.has(y+'-'+x);
+const km=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,q=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(q))};
+const r50=n=>Math.round(n/50)*50,fmtk=n=>n.toLocaleString('sv-SE').replace(/ /g,' ');
+function hm(h){const H=Math.floor(h),M=Math.round((h-H)*60/5)*5;return H?(H+' h'+(M?' '+M+' min':'')):M+' min'}
+function flight(x,y,extra){const d=km(x.ll,y.ll),h=0.55+d/750,c=r50(650+d*0.55);return L('plane','Flyg '+x.n+' → '+y.n,[x.ll,y.ll],'ca '+hm(h)+(extra||', direkt'),h,'ca '+fmtk(r50(c*.7))+'–'+fmtk(r50(c*1.4))+' kr',c,{arc:1})}
+function busStretch(a,b){const i=HUBS.indexOf(a),j=HUBS.indexOf(b);const out=[];for(let k=i;k<j;k++){let sg=SEG[HUBS[k]+'-'+HUBS[k+1]];if(HUBS[k]==='hvb'&&j>k+1&&HUBS[k+2]==='noo'){sg=SEG['hvb-noo'];out.push(Object.assign({},sg.bus[0],{fa:NN.hvb,ta:NN.noo}));k++;continue}sg.bus.forEach(l=>out.push(Object.assign({},l,{fa:NN[HUBS[k]],ta:NN[HUBS[k+1]]})))}
  const m=[];out.forEach(l=>{const p=m[m.length-1];if(p&&p.pass&&l.pass){const h=p.h+l.h;m[m.length-1]=Object.assign({},p,{t:(h>=9?'Nattbuss ':'Greyhound ')+p.fa+' → '+l.ta,ta:l.ta,p:p.p.concat(l.p.slice(1)),h,how:p.how||l.how,d:'ca '+String(Math.round(h*2)/2).replace('.',',')+' h'})}else m.push(l)});return m}
+function flyStretch(a,b){const A=AP[a],B=AP[b];if(!A||!B||A.c===B.c)return null;const out=[];if(A.g)out.push(A.g);
+ if(isDir(A.c,B.c))out.push(flight(A,B));
+ else if((b==='noo'||b==='byr')&&a!=='bne'&&isDir(A.c,'BNE')){out.push(flight(A,AP.bne));if(b==='byr')busStretch('bne','byr').forEach(l=>out.push(Object.assign({},l)));else out.push(L('bus','Greyhound Brisbane → Noosa',rev(SEG['noo-bne'].bus[0].p),'ca 2,5 h',2.5,PASS,0,{pass:1}));return out}
+ else{const H=[AP.bne,AP.syd].find(h=>h.c!==A.c&&h.c!==B.c&&isDir(A.c,h.c)&&isDir(h.c,B.c));if(!H)return null;out.push(flight(A,H,', sen byte'));const f=flight(H,B,' + byte i '+H.n);f.h+=1.2;out.push(f)}
+ if(B.gi)out.push(Object.assign({},B.gi,{p:rev(B.g.p)}));
+ const last=out[out.length-1];if(out.length>1)last.how=last.how||'<b>Flyg i stället för buss:</b> tider och priser är ungefärliga – kolla Qantas, Virgin och Jetstar.';return out}
+const STRETCH_DEF={'byr>syd':'fly'};
+const sh=ls=>ls.reduce((a,l)=>a+(l.h||0),0);
+function stretchOpts(a,b){const bus=busStretch(a,b),fly=flyStretch(a,b);const ok=fly&&sh(bus)>=4&&sh(fly)<sh(bus)*.75;return{bus,fly:ok?fly:null}}
+function corridor(a,b,used){if(!a||a===b||HUBS.indexOf(a)>HUBS.indexOf(b))return [];const key=a+'>'+b,o=stretchOpts(a,b);if(o.fly)used.push(key);const ch=PLAN.alt[key]||STRETCH_DEF[key]||'bus';return (ch==='fly'&&o.fly?o.fly:o.bus).map(l=>Object.assign({},l))}
 function legsBetween(a,b,used){if(a==='pqc'&&b==='home')return [L('plane','Phu Quoc → Arlanda',[P.pqc,P.arn],'ca 18–24 h',21,'ca 6 000–9 000 kr',7500,{arc:1,day:1})];if(DIRECT[a+'>'+b])return DIRECT[a+'>'+b].slice();
  if(b==='home'){const from=a==='pqc'?null:(DEF[a].outHub||DEF[a].hub);return (DEF[a].out||[]).concat(corridor(from,'syd',used),[INTL.home])}
  const to=hubOf(b),inl=DEF[b].in||[];
@@ -420,7 +451,7 @@ function buildRoute(){const ids=IDS.filter(isOn);const stops=[],legs=[null],medi
 function saveState(){try{localStorage.setItem('du27plan',JSON.stringify(PLAN))}catch(e){}}
 function loadState(){let s=null;const h=location.hash.match(/plan=([^&]+)/);if(h){try{s=JSON.parse(decodeURIComponent(h[1]))}catch(e){}}
  if(!s){try{s=JSON.parse(localStorage.getItem('du27plan')||'null')}catch(e){}}
- if(s&&typeof s==='object'){PLAN={off:Array.isArray(s.off)?s.off.filter(x=>DEFN[x]!=null):[],n:{},alt:{}};Object.keys(s.n||{}).forEach(k=>{if(DEFN[k]!=null)PLAN.n[k]=Math.max(1,Math.min(21,+s.n[k]||DEFN[k]))});Object.keys(s.alt||{}).forEach(k=>{if(SEG[k]&&(s.alt[k]==='bus'||s.alt[k]==='fly'))PLAN.alt[k]=s.alt[k]})}}
+ if(s&&typeof s==='object'){PLAN={off:Array.isArray(s.off)?s.off.filter(x=>DEFN[x]!=null):[],n:{},alt:{}};Object.keys(s.n||{}).forEach(k=>{if(DEFN[k]!=null)PLAN.n[k]=Math.max(1,Math.min(21,+s.n[k]||DEFN[k]))});Object.keys(s.alt||{}).forEach(k=>{const q=k.split('>');if(q.length===2&&HUBS.includes(q[0])&&HUBS.includes(q[1])&&(s.alt[k]==='bus'||s.alt[k]==='fly'))PLAN.alt[k]=s.alt[k]})}}
 let STOPS,LEGS,MEDIA,REG;
 
 let SPEED=1;const T=ms=>ms*SPEED;
@@ -585,8 +616,8 @@ function showWhole(anim){TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s
  const c=camFor(pts.concat([[pts[0][0]+.8,pts[0][1]],[pts[pts.length-1][0]-.8,pts[pts.length-1][1]]]),7.5,false);prefetchCam(c,9);if(anim)animateCam(c,1100);else{Object.assign(cam,c);dirty=true}}
 function openPlanner(){token++;camAnim=null;setPlaying(false);clearTimeout(holdT);hideLeg();hideCard();hideScene();$('intro').classList.add('hide');PLANNER=true;document.body.classList.add('planning');$('planner').classList.add('show');renderPlanner();showWhole(true)}
 function closePlanner(){PLANNER=false;document.body.classList.remove('planning');$('planner').classList.remove('show');dirty=true}
-function segOpt(key,v){const ls=SEG[key][v];const h=ls.reduce((a,l)=>a+(l.h||0),0),c=ls.reduce((a,l)=>a+2*(l.kr||0),0);return{h,c}}
-function segRow(key){const cur=PLAN.alt[key]||SEG[key].def;return `<div class="pseg"><span class="pk">${SEGNAME[key]}</span><div class="seg2">`+['bus','fly'].map(v=>{const o=segOpt(key,v);return `<button type="button" data-seg="${key}" data-v="${v}" class="${cur===v?'on':''}">${ICO[v]} ${v==='bus'?'Buss':'Flyg'} ${fh(o.h)}<small>${o.c?fk(o.c)+' för två':'ingår i busspasset'}</small></button>`}).join('')+`</div></div>`}
+function segOpt(key,v){const[a,b]=key.split('>');const ls=stretchOpts(a,b)[v]||[];return{h:sh(ls),c:ls.reduce((x,l)=>x+2*(l.kr||0),0)}}
+function segRow(key){const[a,b]=key.split('>');const cur=PLAN.alt[key]||STRETCH_DEF[key]||'bus';return `<div class="pseg"><span class="pk">${NN[a]} → ${NN[b]}</span><div class="seg2">`+['bus','fly'].map(v=>{const o=segOpt(key,v);return `<button type="button" data-seg="${key}" data-v="${v}" class="${cur===v?'on':''}">${ICO[v]} ${v==='bus'?'Buss':'Flyg'} ${fh(o.h)}<small>${o.c?fk(o.c)+' för två':'ingår i busspasset'}</small></button>`}).join('')+`</div></div>`}
 function renderPlanner(){const T=ROUTE;const over=T.days-DEADLINE;const[hx,hm]=dt(T.days);
  const usedAt={};LEGS.forEach((l,n)=>{if(l&&l.used)usedAt[n]=l.used});
  const pos={};STOPS.forEach((s,n)=>pos[s.id]=n);
