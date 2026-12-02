@@ -44,6 +44,7 @@ a{color:inherit}
 .hero-txt>*:nth-child(2){animation-delay:.12s}.hero-txt>*:nth-child(3){animation-delay:.24s}.hero-txt>*:nth-child(4){animation-delay:.36s}
 @keyframes rise{from{opacity:0;transform:translateY(30px)}}
 .cta{display:inline-flex;align-items:center;gap:10px;margin-top:30px;padding:14px 22px;min-height:48px;border-radius:999px;background:#FF7A50;color:#0E2A38;font-weight:700;text-decoration:none}
+.cta.ghost{background:rgba(244,238,226,.15);color:#F4EEE2;margin-left:8px}
 .cta:focus-visible,.chips a:focus-visible{outline:3px solid #3CCFC0;outline-offset:3px}
 
 /* overview */
@@ -187,7 +188,7 @@ html{scroll-behavior:auto}
 <p class="eyebrow">31 dec 2026 → mars 2027</p>
 <h1>Down Under</h1>
 <p class="sub">En vecka strand i Vietnam, sen sju veckor längs Australiens östkust – djungel, dykvecka på revet, öar, surf och vin. Hemma igen innan mars.</p>
-<a class="cta" href="#resan">Följ med på resan ↓</a>
+<a class="cta" href="resan.html">▶ Se resan på kartan</a> <a class="cta ghost" href="#resan">Läs planen ↓</a>
 </div>
 </header>
 
@@ -242,7 +243,7 @@ html{scroll-behavior:auto}
 <p class="eyebrow">Östkusten · 8 jan – 25 feb</p>
 <h2>Norr → söder, stopp för stopp</h2>
 <p class="intro">Scrolla så ritar vi rutten. Från Cairns först norrut till Daintrees djungel, sen en hel dykvecka på revet. Därefter söderut via öarna, Brisbane och Byron till Sydney – med avstickare till Blue Mountains och Hunter Valley.</p>
-<nav class="chips" aria-label="Hoppa till stopp"><a href="#daintree">1. Cairns &amp; Daintree</a><a href="#dyk">2. Dykvecka på revet</a><a href="#magnetic">3. Magnetic Island</a><a href="#whitsundays">4. Airlie Beach &amp; Whitsundays</a><a href="#ladyelliot">5. Agnes Water &amp; Lady Elliot Island</a><a href="#kgari">6. K’gari (Fraser Island)</a><a href="#noosa">7. Noosa</a><a href="#brisbane">8. Brisbane</a><a href="#byron">9. Gold Coast &amp; Byron Bay</a><a href="#sydney">10. Sydney – stad &amp; surf</a><a href="#bluemts">11. Blue Mountains</a><a href="#hunter">12. Hunter Valley – vinprovning</a></nav>
+<nav class="chips" aria-label="Hoppa till stopp"><a href="resan.html" style="background:#FF7A50;color:#0E2A38;font-weight:700">▶ Spela resan på kartan</a><a href="#daintree">1. Cairns &amp; Daintree</a><a href="#dyk">2. Dykvecka på revet</a><a href="#magnetic">3. Magnetic Island</a><a href="#whitsundays">4. Airlie Beach &amp; Whitsundays</a><a href="#ladyelliot">5. Agnes Water &amp; Lady Elliot Island</a><a href="#kgari">6. K’gari (Fraser Island)</a><a href="#noosa">7. Noosa</a><a href="#brisbane">8. Brisbane</a><a href="#byron">9. Gold Coast &amp; Byron Bay</a><a href="#sydney">10. Sydney – stad &amp; surf</a><a href="#bluemts">11. Blue Mountains</a><a href="#hunter">12. Hunter Valley – vinprovning</a></nav>
 </div>
 <div class="coast-grid">
 <div class="mapbox"><svg class="map" viewBox="0 0 900 800" aria-label="Karta över Australien med rutten längs östkusten från Daintree och Cairns till Sydney, Blue Mountains och Hunter Valley, tolv numrerade stopp">
