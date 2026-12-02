@@ -102,32 +102,38 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offse
 .fine{font-size:12px!important;color:#BFD8D5!important;margin-top:16px!important}
 
 
-/* arrival scene */
-.dim{position:fixed;inset:0;z-index:8;background:radial-gradient(ellipse at 30% 60%,rgba(6,22,31,.15),rgba(6,22,31,.7));opacity:0;transition:opacity .8s;pointer-events:none}
-body.at .dim{opacity:1}
-.scene{position:fixed;z-index:9;right:max(2vw,14px);top:66px;width:min(62vw,calc(100vw - 480px));background:var(--panel);border-radius:22px;overflow:hidden;box-shadow:0 30px 70px -20px rgba(0,0,0,.8);opacity:0;transform:scale(.96) translateY(16px);transition:opacity .6s,transform .7s cubic-bezier(.2,.7,.2,1);pointer-events:none}
-.scene.show{opacity:1;transform:none;pointer-events:auto}
-.stage{position:relative;aspect-ratio:16/9;background:#06161F;overflow:hidden}
-.stage iframe,.stage #yt{position:absolute;inset:0;width:100%;height:100%;border:0}
-.stage .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s}
-.stage .ph.on{opacity:1;animation:kb 7s ease-out both}
-.stage .cap{position:absolute;left:14px;bottom:12px;z-index:2;background:rgba(6,22,31,.72);border-radius:10px;padding:6px 12px;font-weight:700;font-size:15px;max-width:70%}
-.stage .cred{position:absolute;right:10px;bottom:10px;z-index:2;font-size:10px}
-.stage .cred a{color:#F4EEE2;text-decoration:none;background:rgba(6,22,31,.6);padding:2px 6px;border-radius:5px}
-.sound{position:absolute;right:12px;top:12px;z-index:3;border:0;background:rgba(6,22,31,.75);color:#F4EEE2;font:700 13px 'DM Sans',Arial;border-radius:999px;padding:8px 12px;cursor:pointer;min-height:36px}
-.thumbs{display:flex;gap:8px;padding:10px;overflow-x:auto;scrollbar-width:none}
-.thumbs button{flex:none;width:112px;height:66px;border-radius:10px;border:2px solid transparent;padding:0;overflow:hidden;position:relative;cursor:pointer;background:#173E52;color:#F4EEE2;font:700 12px 'DM Sans',Arial}
+/* arrival scene: full screen */
+.dim{display:none}
+.scene{position:fixed;inset:0;z-index:8;background:#06161F;opacity:0;transition:opacity 1.2s ease;pointer-events:none;overflow:hidden}
+.scene.show{opacity:1;pointer-events:auto}
+.stage{position:absolute;inset:0;overflow:hidden;background:#06161F}
+.stage #yt,.stage iframe{position:absolute;top:50%;left:50%;width:max(100vw,177.78vh);height:max(56.25vw,100vh);transform:translate(-50%,-50%);border:0;pointer-events:none}
+.stage .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.4s}
+.stage .ph.on{opacity:1;animation:kb2 9s ease-out both}
+@keyframes kb2{from{transform:scale(1.18) translate(1.5%,1%)}to{transform:scale(1.02)}}
+.stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(6,22,31,.72) 0,rgba(6,22,31,.15) 45%,rgba(6,22,31,0) 70%),linear-gradient(0deg,rgba(6,22,31,.75) 0,rgba(6,22,31,0) 35%),linear-gradient(180deg,rgba(6,22,31,.55) 0,rgba(6,22,31,0) 18%)}
+.stage .cap{position:absolute;right:max(2vw,14px);bottom:170px;z-index:2;font:600 clamp(22px,3vw,40px)/1.1 'Oswald',Tahoma,sans-serif;text-shadow:0 2px 16px rgba(0,0,0,.6);max-width:46vw;text-align:right}
+.stage .cred{position:absolute;right:max(2vw,14px);bottom:150px;z-index:2;font-size:11px}
+.stage .cred a{color:#F4EEE2;text-decoration:none;background:rgba(6,22,31,.55);padding:2px 7px;border-radius:5px}
+.sound{position:absolute;right:max(2vw,14px);top:70px;z-index:3;border:0;background:rgba(6,22,31,.7);color:#F4EEE2;font:700 14px 'DM Sans',Arial;border-radius:999px;padding:9px 14px;cursor:pointer;min-height:40px}
+.thumbs{position:absolute;right:max(2vw,14px);bottom:86px;z-index:3;display:flex;gap:8px;max-width:calc(100vw - 480px);overflow-x:auto;scrollbar-width:none;padding:4px}
+.thumbs button{flex:none;width:104px;height:58px;border-radius:10px;border:2px solid rgba(244,238,226,.35);padding:0;overflow:hidden;position:relative;cursor:pointer;background:#173E52;color:#F4EEE2;font:700 12px 'DM Sans',Arial}
 .thumbs button.on{border-color:var(--coral)}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
-.thumbs span{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(6,22,31,.85),rgba(6,22,31,0));font-size:11px;padding:10px 6px 4px;text-align:left;line-height:1.2}
-.thumbs .vid{display:grid;place-items:center;background:#FF7A50;color:#0E2A38;font-size:13px}
+.thumbs span{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(6,22,31,.85),rgba(6,22,31,0));font-size:10.5px;padding:10px 5px 3px;text-align:left;line-height:1.15}
+.thumbs .vid{display:grid;place-items:center;background:#FF7A50;color:#0E2A38;font-size:13px;border-color:#FF7A50}
+body.at .card{background:rgba(11,42,58,.82);backdrop-filter:blur(6px)}
+body.at .top{background:none}
 @media(max-width:700px){
-.scene{left:10px;right:10px;width:auto;top:58px;border-radius:16px}
-.thumbs{padding:8px;gap:6px}
-.thumbs button{width:88px;height:52px}
-.stage .cap{font-size:13px}
+.thumbs{left:10px;right:10px;max-width:none;top:112px;bottom:auto}
+.thumbs button{width:84px;height:48px}
+.stage .cap{left:12px;right:12px;top:172px;bottom:auto;text-align:left;max-width:none;font-size:24px}
+.stage .cred{left:12px;right:auto;top:206px;bottom:auto}
+.sound{top:62px;right:10px}
+.stage:after{background:linear-gradient(180deg,rgba(6,22,31,.6) 0,rgba(6,22,31,0) 32%),linear-gradient(0deg,rgba(6,22,31,.8) 0,rgba(6,22,31,0) 50%)}
+body.at .card{max-height:34svh}
+body.at .card p.lead{display:none}
 }
-
 @media(max-width:700px){
 .ctrl .speed{display:none}
 #follow{font-size:12px;padding:8px 10px}
@@ -415,24 +421,24 @@ function showScene(i){const M=MEDIA[i]||{};if(!M.v&&!(M.g&&M.g.length))return;cl
 function hideScene(){$('scene').classList.remove('show');document.body.classList.remove('at');clearInterval(cycleT);setTimeout(()=>{if(!$('scene').classList.contains('show')){stopVideo();clearPhotos()}},700)}
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'Ljud på':'Ljud av';if(player){try{muted?player.mute():player.unMute()}catch(e){}}};
 let extraHold=false;function holdMore(){extraHold=true}
-const holdMs=i=>T(MEDIA[i]&&MEDIA[i].v?20000:11000);
+const holdMs=i=>T(MEDIA[i]&&MEDIA[i].v?32000:14000);
 async function holdAt(i,tk){extraHold=false;await wait(holdMs(i));while(tk===token&&playing&&extraHold){extraHold=false;await wait(T(12000))}}
 
 const pad=()=>{const lh=$('leg').offsetHeight||160;return innerWidth<700?{top:lh+80,bottom:110,left:40,right:40}:{top:110,bottom:110,left:460,right:100}};
 function camBounds(pts,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));const d=T(2000);map.fitBounds(b,{padding:pad(),maxZoom:10.5,duration:d,pitch:20,bearing:0,essential:true});setTimeout(res,d+120)})}
 function camStop(s,tk){return new Promise(res=>{if(tk!==token)return res();const d=T(s.home?3000:2800);const mobile=innerWidth<700;
- map.flyTo({center:ll(s.ll),zoom:s.z-(s.home?0:1.4)-(mobile?.5:0),pitch:s.home?0:50,bearing:s.home?0:-18,duration:d,essential:true,padding:mobile?{top:Math.round(innerHeight*.36),bottom:Math.round(innerHeight*.42),left:0,right:0}:{top:0,bottom:Math.round(innerHeight*.45),left:0,right:Math.round(innerWidth*.6)}});
- setTimeout(()=>{if(tk===token&&!s.home&&!rm)map.easeTo({bearing:12,duration:14000,easing:t=>t});res()},d+80)})}
+ map.flyTo({center:ll(s.ll),zoom:s.z-(s.home?0:2.4)-(mobile?.4:0),pitch:s.home?0:45,bearing:s.home?0:map.getBearing(),duration:d,curve:1.1,essential:true,padding:mobile?{top:60,bottom:Math.round(innerHeight*.3),left:0,right:0}:{top:0,bottom:0,left:440,right:0}});
+ setTimeout(()=>{if(tk===token&&!s.home&&!rm)map.easeTo({bearing:map.getBearing()+25,duration:16000,easing:t=>t});res()},d+80)})}
 
 let FOLLOW=!rm,userMoved=false;
 $('follow').onclick=()=>{FOLLOW=!FOLLOW;$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt');$('follow').setAttribute('aria-pressed',String(FOLLOW))};
-function followZoom(pts){const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));let z=6;try{const c=map.cameraForBounds(b,{padding:pad()});if(c&&isFinite(c.zoom))z=c.zoom}catch(e){}return Math.min(10.5,z)}
+function followZoom(pts){const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));let z=6;try{const c=map.cameraForBounds(b,{padding:pad()});if(c&&isFinite(c.zoom))z=c.zoom}catch(e){}return Math.min(8.8,z+0.35)}
 const angDiff=(a,b)=>((b-a+540)%360)-180;
-const lookPad=()=>{const h=innerHeight,w=innerWidth;return w<700?{top:Math.round(h*.38),bottom:Math.round(h*.06),left:0,right:0}:{top:Math.round(h*.34),bottom:0,left:Math.round(w*.18),right:0}};
-const zProfile=(zb,k)=>zb+0.25+1.15*Math.pow(1-Math.sin(Math.PI*k),1.4);
-const pProfile=k=>62-24*Math.sin(Math.PI*k);
-function camStart(s,pts,tk){return new Promise(res=>{if(tk!==token)return res();const zb=followZoom(pts),j=Math.min(10,pts.length-1),br=bearing(pts[0],pts[j]);const d=T(1900);
- map.flyTo({center:ll(pts[0]),zoom:zProfile(zb,0),pitch:pProfile(0),bearing:br,duration:d,essential:true,padding:lookPad(),curve:1.6});setTimeout(()=>res({zb,br}),d+60)})}
+const lookPad=()=>{const h=innerHeight,w=innerWidth;return w<700?{top:Math.round(h*.30),bottom:Math.round(h*.08),left:0,right:0}:{top:Math.round(h*.22),bottom:0,left:Math.round(w*.2),right:0}};
+const zProfile=(zb,k)=>zb;
+const pProfile=k=>42;
+function camStart(s,pts,tk){return new Promise(res=>{if(tk!==token)return res();const zb=followZoom(pts),j=Math.min(10,pts.length-1),br=bearing(pts[0],pts[j]);const d=T(2200);
+ map.easeTo({center:ll(pts[0]),zoom:zb,pitch:42,bearing:br,duration:d,essential:true,padding:lookPad(),easing:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2});setTimeout(()=>res({zb,br}),d+60)})}
 function animSeg(s,tk){return new Promise(async res=>{if(tk!==token)return res();const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;
  const follow=FOLLOW&&!userMoved;let cam=null;
  if(follow)cam=await camStart(s,pts,tk);else{await camBounds(pts,tk);await new Promise(r=>setTimeout(r,T(400)))}
@@ -444,7 +450,7 @@ function animSeg(s,tk){return new Promise(async res=>{if(tk!==token)return res()
   while(idx<cl.length-2&&cl[idx+1]<target)idx++;const a=pts[idx],b=pts[idx+1]||a,sl=(cl[idx+1]-cl[idx])||1,f=Math.min(1,(target-cl[idx])/sl),pos=lerp(a,b,f);
   veh.setLngLat(ll(pos));const look=pts[Math.min(pts.length-1,idx+14)],br=bearing(pos,look);if(MODES[s.m].ic==='plane'&&veh.setRotation)veh.setRotation(bearing(a,b));
   setLive(s.m,pts.slice(0,idx+1).concat([pos]).map(ll));
-  if(cam&&!userMoved){if(isFinite(br))camBr+=angDiff(camBr,br)*.03;map.jumpTo({center:ll(pos),bearing:camBr,pitch:pProfile(e),zoom:zProfile(cam.zb,e),padding:lookPad()})}
+  if(cam&&!userMoved){if(isFinite(br))camBr+=angDiff(camBr,br)*.015;map.jumpTo({center:ll(pos),bearing:camBr,pitch:pProfile(e),zoom:zProfile(cam.zb,e),padding:lookPad()})}
   if(k<1)requestAnimationFrame(step);else{setLive(s.m,null);pushTrail(s);res()}};
  requestAnimationFrame(step)})}
 function camOverview(segs,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();segs.forEach(s=>segPts(s).forEach(p=>b.extend(ll(p))));const d=T(1800);map.fitBounds(b,{padding:pad(),maxZoom:9.5,duration:d,pitch:25,bearing:0,essential:true});setTimeout(res,d+100)})}
@@ -453,9 +459,9 @@ async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();
  const legs=LEGS[i];
  userMoved=false;
  for(let j=0;j<legs.length;j++){if(tk!==token)return;const s=legs[j];showLeg(i,j);await animSeg(s,tk);if(tk!==token)return;await new Promise(r=>setTimeout(r,T(s.how?1600:500)))}
- if(tk!==token)return;if(FOLLOW&&!userMoved){killVeh();await camOverview(legs,tk);await new Promise(r=>setTimeout(r,T(900)))}
+ if(tk!==token)return;
  if(tk!==token)return;killVeh();hideLeg();
- const st=STOPS[i];await camStop(st,tk);if(tk!==token)return;drawPins(i);showCard(i);showScene(i);
+ const st=STOPS[i];await camStop(st,tk);if(tk!==token)return;drawPins(i);showCard(i);setTimeout(()=>{if(tk===token)showScene(i)},T(1400));
  if(st.home){setTimeout(()=>{if(tk!==token)return;const b=new maplibregl.LngLatBounds();STOPS.slice(2,15).forEach(s=>b.extend(ll(s.ll)));map.fitBounds(b,{padding:pad(),duration:T(3500),pitch:0})},T(5000));setPlaying(false);return}
  if(playing){await holdAt(i,tk);if(tk===token&&playing)playLeg(cur+1)}}
 
