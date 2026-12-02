@@ -159,7 +159,7 @@ body.at .card p.lead{display:none}
 <span class="brand">Down Under 2027</span>
 <span class="sp"></span>
 <a class="pill" href="plan.html">Hela planen</a>
-<button class="pill" id="follow" type="button" aria-pressed="false">Kamera: översikt</button>
+<button class="pill" id="follow" type="button" aria-pressed="true">Kamera: följ</button>
 <button class="pill" id="layers" type="button">Karta</button>
 </div>
 
@@ -337,8 +337,9 @@ const SAT={version:8,sources:{
 const VECT='https://tiles.openfreemap.org/styles/liberty';
 let isSat=true;
 
-const map=new maplibregl.Map({container:'map',style:SAT,center:ll(P.arn),zoom:3,attributionControl:{compact:true},maxPitch:70,fadeDuration:150});
-map.addControl(new maplibregl.NavigationControl({showCompass:true,visualizePitch:true}),'bottom-right');
+const map=new maplibregl.Map({container:'map',style:SAT,center:ll(P.arn),zoom:3,bearing:0,pitch:0,attributionControl:{compact:true},maxPitch:0,pitchWithRotate:false,dragRotate:false,fadeDuration:150});
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
+if(map.dragRotate)map.dragRotate.disable();if(map.touchZoomRotate&&map.touchZoomRotate.disableRotation)map.touchZoomRotate.disableRotation();if(map.touchPitch)map.touchPitch.disable();
 
 let trailFC={type:'FeatureCollection',features:[]};
 let liveFC={type:'FeatureCollection',features:[]};
@@ -425,20 +426,20 @@ const holdMs=i=>T(MEDIA[i]&&MEDIA[i].v?32000:14000);
 async function holdAt(i,tk){extraHold=false;await wait(holdMs(i));while(tk===token&&playing&&extraHold){extraHold=false;await wait(T(12000))}}
 
 const pad=()=>{const lh=$('leg').offsetHeight||160;return innerWidth<700?{top:lh+80,bottom:110,left:40,right:40}:{top:110,bottom:110,left:460,right:100}};
-function camBounds(pts,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));const d=T(2000);map.fitBounds(b,{padding:pad(),maxZoom:10.5,duration:d,pitch:20,bearing:0,essential:true});setTimeout(res,d+120)})}
+function camBounds(pts,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));const d=T(2000);map.fitBounds(b,{padding:pad(),maxZoom:10.5,duration:d,pitch:0,bearing:0,essential:true});setTimeout(res,d+120)})}
 function camStop(s,tk){return new Promise(res=>{if(tk!==token)return res();const d=T(s.home?3000:2800);const mobile=innerWidth<700;
- map.flyTo({center:ll(s.ll),zoom:s.z-(s.home?0:1)-(mobile?.5:0),pitch:s.home?0:40,bearing:0,duration:d,essential:true,padding:mobile?{top:60,bottom:Math.round(innerHeight*.3),left:0,right:0}:{top:0,bottom:0,left:440,right:0}});
+ map.flyTo({center:ll(s.ll),zoom:s.z-(s.home?0:1)-(mobile?.5:0),pitch:0,bearing:0,duration:d,essential:true,padding:mobile?{top:60,bottom:Math.round(innerHeight*.3),left:0,right:0}:{top:0,bottom:0,left:440,right:0}});
  setTimeout(()=>{res()},d+80)})}
 
-let FOLLOW=false,userMoved=false;
+let FOLLOW=!rm,userMoved=false;
 $('follow').onclick=()=>{FOLLOW=!FOLLOW;$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt');$('follow').setAttribute('aria-pressed',String(FOLLOW))};
-function followZoom(pts){const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));let z=6;try{const c=map.cameraForBounds(b,{padding:pad()});if(c&&isFinite(c.zoom))z=c.zoom}catch(e){}return Math.min(8.8,z+0.35)}
+function followZoom(pts){const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));let z=6;try{const c=map.cameraForBounds(b,{padding:pad()});if(c&&isFinite(c.zoom))z=c.zoom}catch(e){}return Math.min(9.5,z+0.8)}
 const angDiff=(a,b)=>((b-a+540)%360)-180;
-const lookPad=()=>{const h=innerHeight,w=innerWidth;return w<700?{top:Math.round(h*.30),bottom:Math.round(h*.08),left:0,right:0}:{top:Math.round(h*.22),bottom:0,left:Math.round(w*.2),right:0}};
+const lookPad=()=>{const lh=$('leg').offsetHeight||150;return innerWidth<700?{top:lh+70,bottom:90,left:0,right:0}:{top:0,bottom:0,left:440,right:0}};
 const zProfile=(zb,k)=>zb;
 const pProfile=k=>42;
 function camStart(s,pts,tk){return new Promise(res=>{if(tk!==token)return res();const zb=followZoom(pts),j=Math.min(10,pts.length-1),br=bearing(pts[0],pts[j]);const d=T(2200);
- map.easeTo({center:ll(pts[0]),zoom:zb,pitch:42,bearing:br,duration:d,essential:true,padding:lookPad(),easing:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2});setTimeout(()=>res({zb,br}),d+60)})}
+ map.easeTo({center:ll(pts[0]),zoom:zb,pitch:0,bearing:0,duration:d,essential:true,padding:lookPad(),easing:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2});setTimeout(()=>res({zb,br}),d+60)})}
 function animSeg(s,tk){return new Promise(async res=>{if(tk!==token)return res();const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;
  const follow=FOLLOW&&!userMoved;let cam=null;
  if(follow)cam=await camStart(s,pts,tk);else{await camBounds(pts,tk);await new Promise(r=>setTimeout(r,T(400)))}
@@ -450,7 +451,7 @@ function animSeg(s,tk){return new Promise(async res=>{if(tk!==token)return res()
   while(idx<cl.length-2&&cl[idx+1]<target)idx++;const a=pts[idx],b=pts[idx+1]||a,sl=(cl[idx+1]-cl[idx])||1,f=Math.min(1,(target-cl[idx])/sl),pos=lerp(a,b,f);
   veh.setLngLat(ll(pos));const look=pts[Math.min(pts.length-1,idx+14)],br=bearing(pos,look);if(MODES[s.m].ic==='plane'&&veh.setRotation)veh.setRotation(bearing(a,b));
   setLive(s.m,pts.slice(0,idx+1).concat([pos]).map(ll));
-  if(cam&&!userMoved){if(isFinite(br))camBr+=angDiff(camBr,br)*.015;map.jumpTo({center:ll(pos),bearing:camBr,pitch:pProfile(e),zoom:zProfile(cam.zb,e),padding:lookPad()})}
+  if(cam&&!userMoved){if(isFinite(br))camBr+=angDiff(camBr,br)*.015;map.jumpTo({center:ll(pos),bearing:0,pitch:0,zoom:cam.zb,padding:lookPad()})}
   if(k<1)requestAnimationFrame(step);else{setLive(s.m,null);pushTrail(s);res()}};
  requestAnimationFrame(step)})}
 function camOverview(segs,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();segs.forEach(s=>segPts(s).forEach(p=>b.extend(ll(p))));const d=T(1800);map.fitBounds(b,{padding:pad(),maxZoom:9.5,duration:d,pitch:25,bearing:0,essential:true});setTimeout(res,d+100)})}
@@ -462,7 +463,7 @@ async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();
  if(tk!==token)return;
  if(tk!==token)return;killVeh();hideLeg();
  const st=STOPS[i];await camStop(st,tk);if(tk!==token)return;drawPins(i);showCard(i);setTimeout(()=>{if(tk===token)showScene(i)},T(1400));
- if(st.home){setTimeout(()=>{if(tk!==token)return;const b=new maplibregl.LngLatBounds();STOPS.slice(2,15).forEach(s=>b.extend(ll(s.ll)));map.fitBounds(b,{padding:pad(),duration:T(3500),pitch:0})},T(5000));setPlaying(false);return}
+ if(st.home){setTimeout(()=>{if(tk!==token)return;const b=new maplibregl.LngLatBounds();STOPS.slice(2,15).forEach(s=>b.extend(ll(s.ll)));map.fitBounds(b,{padding:pad(),duration:T(3500),pitch:0,bearing:0})},T(5000));setPlaying(false);return}
  if(playing){await holdAt(i,tk);if(tk===token&&playing)playLeg(cur+1)}}
 
 function jump(i){const tk=++token;cur=i;clearTimeout(holdT);killVeh();hideLeg();hideCard();hideScene();updDots(i);setTrailUpTo(i);setLive('bus',null);drawPins(i);
