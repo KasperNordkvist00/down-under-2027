@@ -101,6 +101,33 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offse
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .fine{font-size:12px!important;color:#BFD8D5!important;margin-top:16px!important}
 
+
+/* arrival scene */
+.dim{position:fixed;inset:0;z-index:8;background:radial-gradient(ellipse at 30% 60%,rgba(6,22,31,.15),rgba(6,22,31,.7));opacity:0;transition:opacity .8s;pointer-events:none}
+body.at .dim{opacity:1}
+.scene{position:fixed;z-index:9;right:max(2vw,14px);top:66px;width:min(62vw,calc(100vw - 480px));background:var(--panel);border-radius:22px;overflow:hidden;box-shadow:0 30px 70px -20px rgba(0,0,0,.8);opacity:0;transform:scale(.96) translateY(16px);transition:opacity .6s,transform .7s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.scene.show{opacity:1;transform:none;pointer-events:auto}
+.stage{position:relative;aspect-ratio:16/9;background:#06161F;overflow:hidden}
+.stage iframe,.stage #yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.stage .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s}
+.stage .ph.on{opacity:1;animation:kb 7s ease-out both}
+.stage .cap{position:absolute;left:14px;bottom:12px;z-index:2;background:rgba(6,22,31,.72);border-radius:10px;padding:6px 12px;font-weight:700;font-size:15px;max-width:70%}
+.stage .cred{position:absolute;right:10px;bottom:10px;z-index:2;font-size:10px}
+.stage .cred a{color:#F4EEE2;text-decoration:none;background:rgba(6,22,31,.6);padding:2px 6px;border-radius:5px}
+.sound{position:absolute;right:12px;top:12px;z-index:3;border:0;background:rgba(6,22,31,.75);color:#F4EEE2;font:700 13px 'DM Sans',Arial;border-radius:999px;padding:8px 12px;cursor:pointer;min-height:36px}
+.thumbs{display:flex;gap:8px;padding:10px;overflow-x:auto;scrollbar-width:none}
+.thumbs button{flex:none;width:112px;height:66px;border-radius:10px;border:2px solid transparent;padding:0;overflow:hidden;position:relative;cursor:pointer;background:#173E52;color:#F4EEE2;font:700 12px 'DM Sans',Arial}
+.thumbs button.on{border-color:var(--coral)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs span{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(6,22,31,.85),rgba(6,22,31,0));font-size:11px;padding:10px 6px 4px;text-align:left;line-height:1.2}
+.thumbs .vid{display:grid;place-items:center;background:#FF7A50;color:#0E2A38;font-size:13px}
+@media(max-width:700px){
+.scene{left:10px;right:10px;width:auto;top:58px;border-radius:16px}
+.thumbs{padding:8px;gap:6px}
+.thumbs button{width:88px;height:52px}
+.stage .cap{font-size:13px}
+}
+
 @media(max-width:700px){
 .ctrl .speed{display:none}
 #follow{font-size:12px;padding:8px 10px}
@@ -137,6 +164,11 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offse
 <div class="legsteps" id="lSteps"></div>
 </section>
 
+<div class="dim" id="dim"></div>
+<section class="scene" id="scene" aria-label="Bilder och video från stoppet">
+<div class="stage" id="stage"><div id="yt"></div><p class="cap" id="sCap"></p><p class="cred" id="sCred"></p><button class="sound" id="sound" type="button">Ljud på</button></div>
+<div class="thumbs" id="thumbs"></div>
+</section>
 <article class="card" id="card" aria-live="polite">
 <figure><img id="cImg" alt=""><figcaption><a id="cCred" target="_blank" rel="noopener"></a></figcaption></figure>
 <div class="body">
@@ -257,6 +289,27 @@ const LEGS=[null,
  [{m:'plane',t:'Sydney → Arlanda',p:[P.syd_ap,P.sin,P.arn],arc:1,d:'ca 24–28 h, 1–2 byten',pr:'ca 6 000–10 000 kr enkel'}]
 ];
 
+
+// media per stop: v = YouTube video (id, start sec), g = photos [file, author, caption]
+const MEDIA=[
+ {},
+ {v:['Jcp600o6ou0',5],g:[['Star Beach (Bãi Sao).jpg','','Sao Beach'],['Beautiful beach on Phu Quoc island Vietnam (39543775721).jpg','dronepicr','Stränderna på västkusten'],['Phu quoc plage sao.jpg','ntt','Bad i turkost vatten']]},
+ {v:['2R0bakdv2cw',5],g:[['Cape tribulation.jpg','','Cape Tribulation'],['Mossman River and Gorge.JPG','Photnart','Bad i Mossman Gorge'],['Daintree River, North Queensland.jpg','','Krokodilspaning på Daintree River']]},
+ {v:['_exuGj7ICSc',20],g:[['Coral Outcrop Flynn Reef.jpg','Toby Hudson','Korallerna på Outer Reef'],['Great Barrier Reef 4.JPG','Cookaa','Dykning på revet'],['Clownfish, Great Barrier Reef, Cairns, Australia.jpg','Leonard Low','Clownfiskar']]},
+ {v:['zTv6m5I0JHY',0],g:[['Horseshoe Bay Stevage.jpg','Stevage','Utsikten från Forts Walk'],['MagneticIslandNov022024 01.jpg','Hagai Agmon-Snir','Magnetic Island från ovan']]},
+ {v:['V9GicPbPQIE',5],g:[['Whitehaven Beach, Whitsunday Island, Queensland.jpg','Slug69','Whitehaven Beach'],['Hill Inlet at the end of Whitehaven Beach in the Whitsundays.JPG','Isderion','Hill Inlet från utsiktspunkten'],['Whitsunday Island - Whitehaven Beach 01.jpg','Damien Dempsey','Vit sand som gnisslar']]},
+ {v:['mYEflRuqU-w',10],g:[['Lady Elliot Island SVII.jpg','Underwater Earth / Catlin Seaview Survey','Revet runt ön'],['Green Turtle taking a breath.jpg','','Havssköldpadda'],['Lady Elliot Island.jpg','LordDimwit','Ön från luften']]},
+ {v:['hFOiB0GpHCo',5],g:[['Australia, Queensland, Fraser Island, Lake McKenzie.jpg','Lucas·G','Bad i Lake McKenzie'],['Lake McKenzie Fraser Island.jpg','UrbanDruid','Kristallklart sötvatten']]},
+ {v:['1hQ03o_RoIE',5],g:[['Noosa Heads Berach, QLD Nov 2013.jpg','Donaldytong','Main Beach – surf'],['Laguna Lookout, Noosa National Park, Noosa Heads, Queensland.jpg','Kgbo','Utsikt i nationalparken']]},
+ {v:['OiCt7QnOdzM',5],g:[['Story Bridge seen from Howard Smith Wharves, Brisbane 01.jpg','Chris Olszewski','Story Bridge och Howard Smith Wharves'],['Brisbane City Skyline.jpg','Nickwallen','Brisbane vid floden']]},
+ {v:['XlgR-HGBiUg',5],g:[['Cape Byron Lighthouse, Byron Bay.jpg','Maria Migan','Soluppgång vid fyren'],['Aerial view of Cape Byron Lighthouse, Cape Byron State Conservation Area.jpg','','Australiens östligaste punkt']]},
+ {v:['UHGhj5aPX5M',5],g:[['Sydney Harbour including Harbour bridge and Opera House.jpg','Gibrate1','Hamnen i solnedgång'],['Surfers Bondi Beach (30926927634).jpg','','Surf på Bondi'],['Sydney Opera House 01.jpg','Bernard Gagnon','Operahuset från bron']]},
+ {v:['2qJyNxu3c60',0],g:[['Blue mountains - three sisters.jpg','Diliff','Three Sisters'],['Three Sisters from echo point.jpg','MrActiniuM','Echo Point i Katoomba']]},
+ {v:['stKUj4T9G_k',5],g:[['Pokolbin, Australia (Unsplash).jpg','','Vingårdarna i Pokolbin'],['DJI Mavic - hunter valley.jpg','','Hunter Valley från luften']]},
+ {v:['yY2xRxycjDE',5],g:[['Sydney Opera House - Dec 2008.jpg','Diliff','Middag vid Operahuset'],['Sydney Opera House and Harbour Bridge Dusk 2019-06-21.jpg','Benh','Skymning över hamnen']]},
+ {g:[['Whitehaven Beach, Whitsunday Islands National Park.jpg','Timothy Wakeham','Tills nästa gång']]}
+];
+
 const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let SPEED=1;
 const T=ms=>rm?Math.min(ms,400):ms*SPEED;
@@ -320,7 +373,7 @@ function hideLeg(){$('leg').classList.remove('show')}
 
 // stop card
 function showCard(i){const s=STOPS[i];const img=$('cImg'),fig=img.parentNode;
- if(s.photo){fig.style.display='';img.onerror=()=>{fig.style.display='none'};img.src=fp(s.photo[0]);img.alt=s.name;$('cCred').href=fpage(s.photo[0]);$('cCred').textContent=(s.photo[1]?'Foto: '+s.photo[1]+' · ':'')+'Wikimedia Commons';img.style.animation='none';void img.offsetWidth;img.style.animation=''}else fig.style.display='none';
+ const hasScene=MEDIA[i]&&(MEDIA[i].v||(MEDIA[i].g&&MEDIA[i].g.length));if(s.photo&&!hasScene){fig.style.display='';img.onerror=()=>{fig.style.display='none'};img.src=fp(s.photo[0]);img.alt=s.name;$('cCred').href=fpage(s.photo[0]);$('cCred').textContent=(s.photo[1]?'Foto: '+s.photo[1]+' · ':'')+'Wikimedia Commons';img.style.animation='none';void img.offsetWidth;img.style.animation=''}else fig.style.display='none';
  $('cEye').textContent=s.eye;$('cHand').textContent=s.hand;$('cTitle').textContent=s.name;$('cLead').textContent=s.lead;
  $('cMust').innerHTML='';s.must.forEach(m=>{const li=document.createElement('li');li.textContent=m;$('cMust').appendChild(li)});
  const leg=LEGS[i];if(leg){$('cRoute').style.display='';$('cRoute').textContent='Hit: '+leg.map(x=>MODES[x.m].name+' '+x.d.replace(/^ca /,'')).join(' → ')}else $('cRoute').style.display='none';
@@ -335,10 +388,40 @@ function updDots(k){[...$('dots').children].forEach((b,i)=>{b.classList.toggle('
 // camera
 let cur=0,playing=false,token=0,holdT=null;
 const wait=ms=>new Promise(r=>{holdT=setTimeout(r,ms)});
+
+// ---- arrival scene ----
+let ytReady=false,player=null,cycleT=null,sceneIdx=-1,muted=true,imgs=[];
+window.onYouTubeIframeAPIReady=()=>{ytReady=true};
+function loadYT(){if(document.getElementById('ytapi'))return;const s=document.createElement('script');s.id='ytapi';s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)}
+function stopVideo(){if(player){try{player.destroy()}catch(e){}player=null}const st=$('stage');if(!$('yt')){const d=document.createElement('div');d.id='yt';st.insertBefore(d,st.firstChild)}}
+function clearPhotos(){clearInterval(cycleT);imgs.forEach(im=>im.remove());imgs=[]}
+function showPhoto(i,k){const g=MEDIA[i].g||[];if(!g.length)return;k=((k%g.length)+g.length)%g.length;
+ if(!imgs.length){g.forEach(x=>{const im=document.createElement('img');im.className='ph';im.alt=x[2];im.loading='lazy';im.src=fp(x[0],1600);im.onerror=()=>{im.dataset.bad='1'};$('stage').insertBefore(im,$('sCap'));imgs.push(im)})}
+ imgs.forEach((im,j)=>im.classList.toggle('on',j===k));const x=g[k];$('sCap').textContent=x[2];$('sCap').style.display='';
+ $('sCred').innerHTML='';const a=document.createElement('a');a.href=fpage(x[0]);a.target='_blank';a.rel='noopener';a.textContent=(x[1]?'Foto: '+x[1]+' · ':'')+'Wikimedia Commons';$('sCred').appendChild(a);
+ $('sound').style.display='none';[...$('thumbs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==String(k)));sceneIdx=k}
+function photoMode(i,k=0){stopVideo();$('yt').style.display='none';showPhoto(i,k);clearInterval(cycleT);if(!rm)cycleT=setInterval(()=>showPhoto(i,sceneIdx+1),T(4800))}
+function videoMode(i){const v=MEDIA[i].v;if(!v||!ytReady||!window.YT||!YT.Player){photoMode(i);return}
+ clearInterval(cycleT);imgs.forEach(im=>im.classList.remove('on'));stopVideo();$('yt').style.display='';$('sCap').style.display='none';
+ $('sCred').innerHTML='';const a=document.createElement('a');a.href='https://www.youtube.com/watch?v='+v[0];a.target='_blank';a.rel='noopener';a.textContent='Video på YouTube';$('sCred').appendChild(a);
+ $('sound').style.display='';$('sound').textContent=muted?'Ljud på':'Ljud av';[...$('thumbs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==='v'));
+ player=new YT.Player('yt',{videoId:v[0],playerVars:{autoplay:1,mute:1,controls:0,start:v[1]||0,playsinline:1,rel:0,modestbranding:1,loop:1,playlist:v[0],iv_load_policy:3,disablekb:1},
+  events:{onReady:e=>{try{if(!muted)e.target.unMute();e.target.playVideo()}catch(_){}},onError:()=>photoMode(i)}})}
+function showScene(i){const M=MEDIA[i]||{};if(!M.v&&!(M.g&&M.g.length))return;clearPhotos();
+ $('thumbs').innerHTML='';if(M.v){const b=document.createElement('button');b.type='button';b.className='vid';b.dataset.k='v';b.textContent='▶ Video';b.onclick=()=>{holdMore();videoMode(i)};$('thumbs').appendChild(b)}
+ (M.g||[]).forEach((x,k)=>{const b=document.createElement('button');b.type='button';b.dataset.k=String(k);b.setAttribute('aria-label',x[2]);b.innerHTML=`<img alt="" loading="lazy"><span></span>`;b.querySelector('img').src=fp(x[0],400);b.querySelector('span').textContent=x[2];b.onclick=()=>{holdMore();clearInterval(cycleT);stopVideo();$('yt').style.display='none';showPhoto(i,k)};$('thumbs').appendChild(b)});
+ $('scene').classList.add('show');document.body.classList.add('at');
+ if(M.v&&ytReady)videoMode(i);else photoMode(i)}
+function hideScene(){$('scene').classList.remove('show');document.body.classList.remove('at');clearInterval(cycleT);setTimeout(()=>{if(!$('scene').classList.contains('show')){stopVideo();clearPhotos()}},700)}
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'Ljud på':'Ljud av';if(player){try{muted?player.mute():player.unMute()}catch(e){}}};
+let extraHold=false;function holdMore(){extraHold=true}
+const holdMs=i=>T(MEDIA[i]&&MEDIA[i].v?20000:11000);
+async function holdAt(i,tk){extraHold=false;await wait(holdMs(i));while(tk===token&&playing&&extraHold){extraHold=false;await wait(T(12000))}}
+
 const pad=()=>{const lh=$('leg').offsetHeight||160;return innerWidth<700?{top:lh+80,bottom:110,left:40,right:40}:{top:110,bottom:110,left:460,right:100}};
 function camBounds(pts,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));const d=T(2000);map.fitBounds(b,{padding:pad(),maxZoom:10.5,duration:d,pitch:20,bearing:0,essential:true});setTimeout(res,d+120)})}
 function camStop(s,tk){return new Promise(res=>{if(tk!==token)return res();const d=T(s.home?3000:2800);const mobile=innerWidth<700;
- map.flyTo({center:ll(s.ll),zoom:s.z-(s.home?0:1.4)-(mobile?.5:0),pitch:s.home?0:50,bearing:s.home?0:-18,duration:d,essential:true,padding:mobile?{top:60,bottom:Math.round(innerHeight*.42),left:0,right:0}:{top:0,bottom:0,left:440,right:0}});
+ map.flyTo({center:ll(s.ll),zoom:s.z-(s.home?0:1.4)-(mobile?.5:0),pitch:s.home?0:50,bearing:s.home?0:-18,duration:d,essential:true,padding:mobile?{top:Math.round(innerHeight*.36),bottom:Math.round(innerHeight*.42),left:0,right:0}:{top:0,bottom:Math.round(innerHeight*.45),left:0,right:Math.round(innerWidth*.6)}});
  setTimeout(()=>{if(tk===token&&!s.home&&!rm)map.easeTo({bearing:12,duration:14000,easing:t=>t});res()},d+80)})}
 
 let FOLLOW=!rm,userMoved=false;
@@ -366,18 +449,18 @@ function animSeg(s,tk){return new Promise(async res=>{if(tk!==token)return res()
  requestAnimationFrame(step)})}
 function camOverview(segs,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();segs.forEach(s=>segPts(s).forEach(p=>b.extend(ll(p))));const d=T(1800);map.fitBounds(b,{padding:pad(),maxZoom:9.5,duration:d,pitch:25,bearing:0,essential:true});setTimeout(res,d+100)})}
 
-async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();updDots(i);drawPins(i-1);setTrailUpTo(i-1);setLive('bus',null);
+async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();hideScene();updDots(i);drawPins(i-1);setTrailUpTo(i-1);setLive('bus',null);
  const legs=LEGS[i];
  userMoved=false;
  for(let j=0;j<legs.length;j++){if(tk!==token)return;const s=legs[j];showLeg(i,j);await animSeg(s,tk);if(tk!==token)return;await new Promise(r=>setTimeout(r,T(s.how?1600:500)))}
  if(tk!==token)return;if(FOLLOW&&!userMoved){killVeh();await camOverview(legs,tk);await new Promise(r=>setTimeout(r,T(900)))}
  if(tk!==token)return;killVeh();hideLeg();
- const st=STOPS[i];await camStop(st,tk);if(tk!==token)return;drawPins(i);showCard(i);
+ const st=STOPS[i];await camStop(st,tk);if(tk!==token)return;drawPins(i);showCard(i);showScene(i);
  if(st.home){setTimeout(()=>{if(tk!==token)return;const b=new maplibregl.LngLatBounds();STOPS.slice(2,15).forEach(s=>b.extend(ll(s.ll)));map.fitBounds(b,{padding:pad(),duration:T(3500),pitch:0})},T(5000));setPlaying(false);return}
- if(playing){await wait(T(8500));if(tk===token&&playing)playLeg(cur+1)}}
+ if(playing){await holdAt(i,tk);if(tk===token&&playing)playLeg(cur+1)}}
 
-function jump(i){const tk=++token;cur=i;clearTimeout(holdT);killVeh();hideLeg();hideCard();updDots(i);setTrailUpTo(i);setLive('bus',null);drawPins(i);
- camStop(STOPS[i],tk).then(()=>{if(tk!==token)return;showCard(i);if(playing&&!STOPS[i].home)wait(T(8500)).then(()=>{if(tk===token&&playing)playLeg(cur+1)})})}
+function jump(i){const tk=++token;cur=i;clearTimeout(holdT);killVeh();hideLeg();hideCard();hideScene();updDots(i);setTrailUpTo(i);setLive('bus',null);drawPins(i);
+ camStop(STOPS[i],tk).then(async()=>{if(tk!==token)return;showCard(i);showScene(i);if(playing&&!STOPS[i].home){await holdAt(i,tk);if(tk===token&&playing)playLeg(cur+1)}})}
 
 function setPlaying(p){playing=p;$('play').setAttribute('aria-label',p?'Pausa':'Spela');$('playIc').innerHTML=p?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 5v14l12-7z"/>'}
 $('play').onclick=()=>{if(playing){setPlaying(false);clearTimeout(holdT)}else{setPlaying(true);if(STOPS[cur].home)jump(0);else if($('card').classList.contains('show'))playLeg(cur+1)}};
@@ -388,7 +471,7 @@ $('speed').onclick=()=>{si=(si+1)%SPEEDS.length;SPEED=SPEEDS[si][0];$('speed').t
 addEventListener('keydown',e=>{if(!$('intro').classList.contains('hide'))return;if(e.key==='ArrowRight'){e.preventDefault();$('next').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click()}else if(e.key===' '){e.preventDefault();$('play').click()}});
 map.on('dragstart',()=>{userMoved=true;if(playing){setPlaying(false);clearTimeout(holdT)}});
 
-$('start').onclick=()=>{$('intro').classList.add('hide');setPlaying(true);const go=()=>jump(0);ready?go():whenReady.push(go)};
+$('start').onclick=()=>{loadYT();$('intro').classList.add('hide');setPlaying(true);const go=()=>jump(0);ready?go():whenReady.push(go)};
 updDots(0);
 }
 </script>
