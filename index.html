@@ -149,6 +149,34 @@ body.at .card p.lead{display:none}
 .load{width:min(320px,80%);height:4px;border-radius:4px;background:rgba(244,238,226,.18);margin:14px auto 6px;overflow:hidden}.load i{display:block;height:100%;width:0;background:#3CCFC0;transition:width .3s}
 .loadtxt{font-size:12px;opacity:.75;margin:0 0 8px}
 .stage .ph{will-change:opacity,transform}
+
+.planner{position:fixed;z-index:9;left:16px;top:64px;bottom:16px;width:400px;background:rgba(9,34,47,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:18px;color:#F4EEE2;overflow:auto;padding:16px 16px 24px;transform:translateX(-112%);transition:transform .5s cubic-bezier(.2,.8,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.planner.show{transform:none}
+body.planning .ctrl,body.planning .card,body.planning .leg,body.planning .scene{display:none}
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.ph h2{margin:2px 0 8px;font-size:26px}
+.px{border:0;background:rgba(244,238,226,.12);color:#F4EEE2;width:40px;height:40px;border-radius:50%;font-size:24px;cursor:pointer}
+.psum{background:rgba(244,238,226,.07);border-radius:14px;padding:12px;margin-bottom:12px}
+.pbig b{display:block;font:700 30px/1.1 'Oswald',Tahoma,sans-serif}.pbig span,.pdays span{font-size:13px;opacity:.8}
+.pdays{margin-top:8px;padding:8px 10px;border-radius:10px}.pdays b{display:block;font-size:16px}
+.pdays.ok{background:rgba(60,207,192,.15)}.pdays.bad{background:rgba(255,122,80,.2)}
+.pbr{font-size:12px;opacity:.8;margin:8px 0 0;line-height:1.45}
+.pbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}.pbtns .start{margin:0;font-size:15px;padding:11px 18px;min-height:44px}
+.pmsg{font-size:12px;margin:8px 0 0;word-break:break-all;color:#3CCFC0}
+.plist{list-style:none;margin:0;padding:0}
+.pfix{font-size:13px;opacity:.75;padding:8px 2px}
+.pst{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:9px 8px;border-radius:12px;background:rgba(244,238,226,.06);margin:6px 0}
+.pst.off{opacity:.5}.pst label{display:flex;gap:10px;align-items:center;cursor:pointer;min-width:0}
+.pst input{width:20px;height:20px;accent-color:#3CCFC0;flex:none}
+.pst b{display:block;font-size:14px}.pst small{display:block;font-size:12px;opacity:.75}
+.pn{display:flex;align-items:center;gap:4px}.pn span{font-size:13px;min-width:30px;text-align:center}
+.pn button{width:30px;height:30px;border-radius:50%;border:0;background:rgba(244,238,226,.14);color:#F4EEE2;font-size:17px;cursor:pointer}.pn button:disabled{opacity:.3;cursor:default}
+.pc{font-size:12px;opacity:.85;min-width:62px;text-align:right}
+.pseg{margin:2px 0 8px 22px;padding:8px 10px;border-left:2px dashed rgba(244,238,226,.3)}
+.pk{font-size:12px;opacity:.8}
+.seg2{display:flex;gap:6px;margin-top:6px}.seg2 button{flex:1;border:1px solid rgba(244,238,226,.25);background:transparent;color:#F4EEE2;border-radius:10px;padding:7px 8px;font:700 13px 'DM Sans',Arial;cursor:pointer;text-align:left}
+.seg2 button small{display:block;font-weight:400;font-size:11px;opacity:.8}.seg2 button.on{background:#3CCFC0;border-color:#3CCFC0;color:#0E2A38}
+.card .cta{margin-top:14px;font-size:15px;padding:12px 18px;min-height:46px}
+@media(max-width:700px){.planner{left:0;right:0;width:auto;top:auto;bottom:0;height:62vh;border-radius:18px 18px 0 0;transform:translateY(105%)}}
 </style>
 </head>
 <body>
@@ -158,6 +186,7 @@ body.at .card p.lead{display:none}
 <div class="top">
 <span class="brand">Down Under 2027</span>
 <span class="sp"></span>
+<button class="pill" id="planBtn" type="button">Planera</button>
 <a class="pill" href="plan.html">Hela planen</a>
 
 
@@ -184,8 +213,11 @@ body.at .card p.lead{display:none}
 <p class="lead" id="cLead"></p>
 <ul id="cMust"></ul>
 <p class="route" id="cRoute"></p>
+<button class="start cta" id="cPlan" type="button" hidden>Se hela rutten och planera om ▶</button>
 </div>
 </article>
+
+<aside class="planner" id="planner" aria-label="Planera resan"></aside>
 
 <nav class="ctrl" aria-label="Styr resan">
 <button type="button" id="prev" aria-label="Föregående stopp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
@@ -203,7 +235,7 @@ body.at .card p.lead{display:none}
 <p>Följ med från Arlanda via Phu Quoc och hela vägen längs Australiens östkust – med flyg, buss, båt, bil och segelbåt. Med restid och ungefärligt pris för varje sträcka.</p>
 <button class="start" id="start" type="button">Spela resan ▶</button><br>
 <div class="load"><i id="loadbar"></i></div><p class="loadtxt" id="loadtxt">Laddar satellitkartan …</p>
-<a class="alt" href="plan.html">eller läs hela planen</a>
+<a class="alt" href="#" id="introPlan">eller planera er egen version</a> · <a class="alt" href="plan.html">läs hela planen</a>
 <div class="legend" id="legend"></div>
 <p class="fine">Tider och priser är ungefärliga, per person och i svenska kronor (1 AUD ≈ 6,70 kr, dec 2026). Kolla alltid vid bokning.</p>
 </div>
@@ -245,11 +277,11 @@ const P={arn:[59.65,17.92],pqc:[10.06,104.04],sin:[1.36,103.99],cns:[-16.92,145.
  bne:[-27.47,153.03],gc:[-28.0,153.40],byr:[-28.64,153.61],bal:[-28.83,153.56],syd_ap:[-33.94,151.18],syd:[-33.86,151.21],kat:[-33.71,150.31],pok:[-32.78,151.29],sydfood:[-33.87,151.22]};
 
 
-const STOPS=[
+const BSTOPS=[
  {ll:P.arn,z:9,name:'Arlanda',eye:'Avresa · 31 dec',hand:'Hej då, snö!',lead:'Vi lämnar mörka Stockholm på nyårsafton – ofta billigare flyg – och flyger söderut mot värmen.',must:['Byte i Mellanöstern eller Asien','Nyår någonstans över molnen'],photo:null},
  {ll:P.pqc,z:12,name:'Phu Quoc, Vietnam',eye:'Asienstopp · 1–7 jan · 6 nätter',hand:'Strand först!',lead:'Mitt i torrsäsongen: sol, lugnt hav och runt 25–30 grader.',must:['Sao Beach – vit sand och turkost vatten','Linbanan över havet till Hon Thom','Solnedgång i Sunset Town'],photo:['Star Beach (Bãi Sao).jpg','']},
  {ll:P.ct,z:12,name:'Cairns & Daintree',eye:'Stopp 1 · 8–12 jan · 4 nätter',hand:'Djungeltrek!',lead:'Världens äldsta tropiska regnskog, där djungeln möter revet vid Cape Tribulation.',must:['Krokodilspaning på Daintree River','Guidad djungeltrek och nattvandring','Mount Sorrow Ridge – 7 km till 680 m'],photo:['Cape tribulation.jpg','']},
- {ll:P.reef,z:11,name:'Dykvecka på revet',eye:'Stopp 2 · 12–18 jan · 6 nätter',hand:'Bli certifierade dykare',lead:'Två dagar teori och pool i Cairns, sen tre dagar och två nätter på en dykbåt ute på Outer Reef.',must:['PADI Open Water – upp till 9 dyk','Nattdyk och sova ombord','Kurs från ca 9 100 kr/person inkl. båten'],photo:['Coral Outcrop Flynn Reef.jpg','Toby Hudson']},
+ {ll:P.reef,z:11,name:'Dykvecka på revet',eye:'Stopp 2 · 12–18 jan · 6 nätter',hand:'Bli certifierade dykare',lead:'Två dagar teori och pool i Cairns, sen tre dagar och två nätter på en dykbåt ute på Outer Reef.',must:['PADI Open Water – upp till 9 dyk','Nattdyk och sova ombord','Kurs från ca 1 360 AUD/person inkl. båten'],photo:['Coral Outcrop Flynn Reef.jpg','Toby Hudson']},
  {ll:P.mag,z:12.5,name:'Magnetic Island',eye:'Stopp 3 · 18–21 jan · 3 nätter',hand:'Koalor i träden',lead:'Granitklippor, lugna vikar och vilda koalor längs Forts Walk.',must:['Forts Walk','Solnedgång i Horseshoe Bay','Kör runt ön i en öppen hyrbil'],photo:['Horseshoe Bay Stevage.jpg','Stevage']},
  {ll:P.wh,z:12.5,name:'Whitsundays',eye:'Stopp 4 · 21–25 jan · 4 nätter',hand:'Sova på båten!',lead:'74 öar i turkost vatten – och Whitehaven Beach, där sanden gnisslar under fötterna.',must:['Segla 2 dagar / 2 nätter','Utsikten över Hill Inlet','Snorkla på kantreven'],photo:['Whitehaven Beach, Whitsunday Island, Queensland.jpg','Slug69']},
  {ll:P.lei,z:14,name:'Lady Elliot Island',eye:'Stopp 5 · 25–28 jan · 3 nätter',hand:'Simma med mantor',lead:'Revets sydligaste korallö – mantornas hem. I januari kläcks sköldpaddsungarna.',must:['Dyka med mantor och sköldpaddor','Sköldpaddor som lägger ägg på kvällen','Surf i Agnes Water på vägen'],photo:['Lady Elliot Island SVII.jpg','Underwater Earth / Catlin Seaview Survey']},
@@ -265,45 +297,12 @@ const STOPS=[
 ];
 
 
-const CAR_SYD='<b>Så gör ni:</b> hyr bil 18–22 feb på Sydney flygplats eller i stan – jämför på t.ex. DiscoverCars. Räkna med ca 250–550 kr/dag + bensin. Vänstertrafik och oftast automat. Ta med körkortet och kolla om ni behöver internationellt körkortstillstånd. Vägtullar i Sydney dras automatiskt via hyrbilens e-tag.';
-// legs[i] = segments from STOPS[i-1] to STOPS[i]
-const LEGS=[null,
- [{m:'plane',t:'Arlanda → Phu Quoc',p:[P.arn,P.pqc],arc:1,d:'ca 18–24 h, 1–2 byten',pr:'ca 6 000–9 000 kr enkel'}],
- [{m:'plane',t:'Phu Quoc → Singapore',p:[P.pqc,P.sin],arc:1,d:'ca 2 h',pr:'ca 1 000–2 000 kr'},
-  {m:'plane',t:'Singapore → Cairns',p:[P.sin,P.cns],arc:1,d:'ca 6 h 20 min, direkt',pr:'ca 2 500–5 000 kr'},
-  {m:'car',t:'Bil Cairns → Cape Tribulation',p:[P.cns,[-16.83,145.69],[-16.74,145.59],[-16.66,145.57],[-16.53,145.47],[-16.46,145.37],[-16.36,145.38],[-16.30,145.40],[-16.23,145.43],[-16.17,145.44],P.ct],d:'ca 2,5 h + kabelfärja',pr:'ca 350–550 kr/dag',how:'<b>Så gör ni:</b> hyr bil på Cairns flygplats i 4 dagar. Kör Captain Cook Highway via Port Douglas och ta Daintree-färjan över floden – vägen är asfalterad hela vägen till Cape Tribulation, ingen 4WD behövs. Vill ni slippa köra finns guidade dagsturer från Cairns.'}],
- [{m:'car',t:'Bil tillbaka till Cairns',p:[P.ct,[-16.17,145.44],[-16.23,145.43],[-16.30,145.40],[-16.36,145.38],[-16.46,145.37],[-16.53,145.47],[-16.66,145.57],[-16.74,145.59],[-16.83,145.69],P.cns],d:'ca 2,5 h',pr:'lämna bilen i Cairns'},
-  {m:'boat',t:'Dykbåt ut till Outer Reef',p:[P.cns,[-16.88,145.80],[-16.84,145.90],[-16.78,146.05],P.reef],d:'ca 2 h',pr:'ingår i dykkursen'}],
- [{m:'boat',t:'Dykbåten tillbaka till Cairns',p:[P.reef,[-16.78,146.05],[-16.84,145.90],[-16.88,145.80],P.cns],d:'ca 2 h',pr:'ingår'},
-  {m:'bus',t:'Greyhound Cairns → Townsville',p:[P.cns,[-17.09,145.79],[-17.34,145.92],P.inn,[-17.93,145.92],P.card,[-18.65,146.16],[-19.05,146.39],P.tsv],d:'ca 5 h',pr:'ingår i Whimit-passet'},
-  {m:'ferry',t:'Färja Townsville → Magnetic Island',p:[P.tsv,[-19.22,146.84],[-19.16,146.85],P.mag],d:'ca 20 min',pr:'ca 130–170 kr enkel'}],
- [{m:'ferry',t:'Färja tillbaka till Townsville',p:[P.mag,[-19.16,146.85],[-19.22,146.84],P.tsv],d:'ca 20 min',pr:'ca 130–170 kr'},
-  {m:'bus',t:'Greyhound Townsville → Airlie Beach',p:[P.tsv,[-19.51,147.10],[-19.57,147.40],[-19.66,147.41],[-19.88,147.69],P.bow,[-20.40,148.58],[-20.28,148.69],P.air],d:'ca 4 h 15 min',pr:'ingår i passet (annars från ca 350 kr)'},
-  {m:'sail',t:'Segling ut i Whitsundays',p:[P.air,[-20.28,148.77],[-20.32,148.86],[-20.37,148.95],[-20.33,149.05],[-20.28,149.07],P.wh],d:'2 dagar / 2 nätter',pr:'ca 4 000–6 000 kr inkl. mat'}],
- [{m:'sail',t:'Segling tillbaka till Airlie Beach',p:[P.wh,[-20.18,149.04],[-20.10,148.99],[-20.08,148.92],[-20.14,148.85],[-20.22,148.77],P.air],d:'ingår i seglingen',pr:'–'},
-  {m:'bus',t:'Nattbuss Airlie Beach → Agnes Water',p:[P.air,[-20.40,148.58],P.mky,[-21.42,149.22],[-22.11,149.54],[-22.81,149.89],P.rok,[-23.81,150.98],P.gla,[-24.33,151.56],[-24.30,151.75],P.agn],d:'ca 10 h',pr:'ingår i passet'},
-  {m:'bus',t:'Buss Agnes Water → Bundaberg',p:[P.agn,[-24.40,151.80],[-24.63,151.92],[-24.80,152.15],P.bnd],d:'ca 1,5 h',pr:'ingår i passet'},
-  {m:'small',t:'Småplan Bundaberg → Lady Elliot',p:[P.bnd,P.lei],arc:1,d:'ca 30 min',pr:'ca 3 600 kr t/r (2026)'}],
- [{m:'small',t:'Småplan Lady Elliot → Hervey Bay',p:[P.lei,P.hvb],arc:1,d:'ca 40 min',pr:'ingår i tur/retur'},
-  {m:'ferry',t:'Färja Hervey Bay → K’gari',p:[P.hvb,[-25.42,152.92],[-25.41,152.98],P.kfb],d:'ca 50 min',pr:'ingår i 4WD-turen'},
-  {m:'wd',t:'4WD till Lake McKenzie',p:[P.kfb,[-25.42,153.06],P.lmk],d:'ca 30 min',pr:'2–3 dagars guidad tur, ca 2 700–4 000 kr',how:'<b>Så gör ni:</b> boka en guidad 4WD-tur med övernattning från Hervey Bay – ingen egen körning i sanden. Att köra själv kräver vana, särskilt tillstånd och koll på tidvattnet.'}],
- [{m:'wd',t:'4WD längs 75 Mile Beach',p:[P.lmk,[-25.47,153.08],P.eur,[-25.59,153.10],[-25.68,153.09],P.hook,[-25.82,153.05],P.rbw],d:'ca 3 h med lågvatten',pr:'ingår i turen'},
-  {m:'bus',t:'Buss Rainbow Beach → Noosa',p:[P.rbw,[-26.03,152.85],[-26.19,152.66],[-26.30,152.82],[-26.42,152.91],[-26.40,153.03],P.noo],d:'ca 2,5–3 h',pr:'ingår i passet'}],
- [{m:'bus',t:'Greyhound Noosa → Brisbane',p:[P.noo,[-26.40,153.03],[-26.48,152.95],[-26.62,152.95],[-26.80,152.98],[-27.08,152.95],[-27.30,153.00],P.bne],d:'ca 2,5 h',pr:'ingår i passet'}],
- [{m:'bus',t:'Greyhound Brisbane → Byron Bay',p:[P.bne,[-27.60,153.10],[-27.71,153.20],[-27.99,153.34],[-28.17,153.53],[-28.24,153.55],[-28.54,153.55],P.byr],d:'ca 3 h',pr:'ingår i passet'}],
- [{m:'bus',t:'Shuttle Byron → Ballina flygplats',p:[P.byr,[-28.70,153.57],[-28.78,153.55],P.bal],d:'ca 40 min',pr:'ca 130–200 kr'},
-  {m:'plane',t:'Flyg Ballina → Sydney',p:[P.bal,P.syd_ap],arc:1,d:'ca 1 h 25 min, direkt',pr:'ca 400–850 kr enkel'},
-  {m:'car',t:'Tåg/taxi in till stan',p:[P.syd_ap,[-33.91,151.19],P.syd],d:'ca 20 min',pr:'tåg ca 130 kr'}],
- [{m:'car',t:'Hyrbil Sydney → Blue Mountains',p:[P.syd,[-33.85,151.10],[-33.82,151.00],[-33.77,150.85],[-33.75,150.69],[-33.76,150.62],[-33.70,150.56],[-33.72,150.43],[-33.71,150.37],P.kat],d:'ca 1,5–2 h',pr:'ca 250–550 kr/dag',how:CAR_SYD}],
- [{m:'car',t:'Hyrbil Blue Mountains → Hunter Valley',p:[P.kat,[-33.63,150.28],[-33.51,150.28],[-33.54,150.42],[-33.55,150.66],[-33.60,150.75],[-33.61,150.82],[-33.38,150.99],[-33.20,151.05],[-32.94,151.14],P.pok],d:'ca 3 h',pr:'samma hyrbil',how:'<b>Tips:</b> kör via Bells Line of Road – snyggare än motorvägen. Bestäm vem som kör efter vinprovningen, eller boka en guidad vingårdstur på plats. Gränsen i Australien är 0,5 promille.'}],
- [{m:'car',t:'Hyrbil tillbaka till Sydney',p:[P.pok,[-32.83,151.36],[-32.95,151.42],[-33.20,151.40],[-33.42,151.34],[-33.55,151.20],[-33.70,151.10],P.sydfood],d:'ca 2,5 h',pr:'lämna bilen 22 feb'}],
- [{m:'plane',t:'Sydney → Arlanda',p:[P.syd_ap,P.sin,P.arn],arc:1,d:'ca 24–28 h, 1–2 byten',pr:'ca 6 000–10 000 kr enkel'}]
-];
-const REG=[2.5,0.35,0.55,0.9,0.18,0.45,0.25,0.45,0.18,0.15,0.45,0.18,0.25,0.22,0.12,0,0];
+
+const BREG=[2.5,0.35,0.55,0.9,0.18,0.45,0.25,0.45,0.18,0.15,0.45,0.18,0.25,0.22,0.12,0,0];
 const LABELS=[['SVERIGE',62,16,2,5],['VIETNAM',14.5,107.5,2,6],['AUSTRALIEN',-25.5,134,2,5.5],['INDONESIEN',-2,118,2,5],['Korallhavet',-17.5,152,4,7],['Stora barriärrevet',-17,147.3,5,8],['Tasmanhavet',-36,158,4,7],['Indiska oceanen',-10,85,2,4.5]];
 
 // Bilder per stopp, kopplade till vad ni gör där: [fil, fotograf, bildtext]
-const MEDIA=[
+const BMEDIA=[
  {},
  {g:[['Star Beach (Bãi Sao).jpg','','Sao Beach – vit sand och turkost vatten'],['Hòn Thơm cable car above the An Thới township.jpg','Klientos','Linbanan över havet till Hòn Thơm'],['Kiss Bridge at sunset Phu Quoc Island Vietnam.jpg','','Solnedgång vid Kiss Bridge i Sunset Town'],['Night market in Phu Quoc.jpg','Tonbi ko','Nattmarknaden i Dương Đông']]},
  {g:[['Crocodylus porosus - Daintree River.jpg','JJ Harrison','Krokodilspaning på Daintree River'],['Cape Tribulation, where the Rainforest meets the Coral Sea - 2013.04 - panoramio.jpg','','Där regnskogen möter Korallhavet'],['Australian Fan Palm, Dubuji Boardwalk, Cape Tribulation.JPG','Laurel Lodged','Djungelvandring bland solfjäderspalmer'],['Myall Creek, Daintree National Park.jpg','Goldenbowerbirds','Myall Creek vid Cape Tribulation'],['Mossman River and Gorge.JPG','Photnart','Bad i Mossman Gorge']]},
@@ -321,6 +320,108 @@ const MEDIA=[
  {g:[['Sydney Opera House - Dec 2008.jpg','Diliff','Middag vid Operahuset'],['Sydney (AU), Opera House -- 2019 -- 2130.jpg','','Bennelong under seglen'],['Sydney Opera House and Harbour Bridge Dusk 2019-06-21.jpg','Benh','Skymning över hamnen']]},
  {g:[['Whitehaven Beach, Whitsunday Islands National Park.jpg','Timothy Wakeham','Tills nästa gång']]}
 ];
+
+let PLANNER=false;
+const CAR_SYD='<b>Så gör ni:</b> hyr bil på Sydney flygplats eller i stan – jämför på t.ex. DiscoverCars. Räkna med ca 250–550 kr/dag + bensin. Vänstertrafik och oftast automat. Ta med körkortet och kolla om ni behöver internationellt körkortstillstånd. Vägtullar i Sydney dras automatiskt via hyrbilens e-tag.';
+P.ppp=[-20.49,148.55];
+// ---------- route model: a corridor of hubs down the coast, stops hang off a hub ----------
+const IDS=['arn','pqc','dain','dyk','mag','wh','lei','kg','noo','bne','byr','syd','blue','hun','food','home'];
+const DEFN={pqc:6,dain:4,dyk:6,mag:3,wh:4,lei:3,kg:3,noo:3,bne:3,byr:5,syd:7,blue:2,hun:2,food:3};
+const MINN={dyk:5,wh:2,kg:2};
+const L=(m,t,p,d,h,pr,kr,x)=>Object.assign({m,t,p,d,h,pr,kr:kr||0},x||{});
+const PASS='ingår i busspasset';
+const NN={cns:'Cairns',tsv:'Townsville',air:'Airlie Beach',bnd:'Bundaberg',hvb:'Hervey Bay',rbw:'Rainbow Beach',noo:'Noosa',bne:'Brisbane',byr:'Byron Bay',syd:'Sydney'};
+const HUBS=['cns','tsv','air','bnd','hvb','rbw','noo','bne','byr','syd'];
+const SEG={
+ 'cns-tsv':{def:'bus',bus:[L('bus','Greyhound Cairns → Townsville',[P.cns,[-17.09,145.79],[-17.34,145.92],P.inn,[-17.93,145.92],P.card,[-18.65,146.16],[-19.05,146.39],P.tsv],'ca 5 h',5,PASS,0,{pass:1})],
+  fly:[L('plane','Flyg Cairns → Townsville',[P.cns,P.tsv],'ca 1 h, direkt',1,'ca 800–1 500 kr',1100,{arc:1})]},
+ 'tsv-air':{def:'bus',bus:[L('bus','Greyhound Townsville → Airlie Beach',[P.tsv,[-19.51,147.10],[-19.57,147.40],[-19.66,147.41],[-19.88,147.69],P.bow,[-20.40,148.58],[-20.28,148.69],P.air],'ca 4 h 15 min',4.25,PASS,0,{pass:1})]},
+ 'air-bnd':{def:'bus',bus:[L('bus','Nattbuss Airlie Beach → Bundaberg',[P.air,[-20.40,148.58],P.mky,[-21.42,149.22],[-22.11,149.54],[-22.81,149.89],P.rok,[-23.81,150.98],P.gla,[-24.33,151.56],[-24.30,151.75],P.agn,[-24.40,151.80],[-24.63,151.92],[-24.80,152.15],P.bnd],'ca 11,5 h, via Agnes Water',11.5,PASS,0,{pass:1,how:'<b>Tips:</b> gör ett stopp i Agnes Water för surf – Australiens nordligaste surfstrand.'})],
+  fly:[L('bus','Shuttle Airlie Beach → Proserpine flygplats',[P.air,[-20.40,148.58],P.ppp],'ca 40 min',0.7,'ca 200 kr',200),
+   L('plane','Flyg Proserpine → Brisbane',[P.ppp,P.bne],'ca 1 h 45 min',1.75,'ca 1 000–2 000 kr',1500,{arc:1}),
+   L('plane','Flyg Brisbane → Bundaberg',[P.bne,P.bnd],'ca 1 h 10 min + byte',1.2,'ca 900–1 700 kr',1300,{arc:1,how:'<b>Flyg i stället för nattbuss:</b> Proserpine → Brisbane → Bundaberg tar en halv dag med bytet, mot 11–12 timmar i buss. Kolla Qantas, Virgin och Jetstar.'})]},
+ 'bnd-hvb':{def:'bus',bus:[L('bus','Greyhound Bundaberg → Hervey Bay',[P.bnd,[-25.03,152.50],[-25.20,152.70],P.hvb],'ca 1,5 h',1.5,PASS,0,{pass:1})]},
+ 'hvb-rbw':{def:'bus',bus:[L('bus','Greyhound Hervey Bay → Rainbow Beach',[P.hvb,[-25.54,152.70],[-25.73,152.59],[-25.95,152.75],[-25.93,152.98],P.rbw],'ca 3 h',3,PASS,0,{pass:1})]},
+ 'rbw-noo':{def:'bus',bus:[L('bus','Buss Rainbow Beach → Noosa',[P.rbw,[-26.03,152.85],[-26.19,152.66],[-26.30,152.82],[-26.42,152.91],[-26.40,153.03],P.noo],'ca 2,5–3 h',2.75,PASS,0,{pass:1})]},
+ 'noo-bne':{def:'bus',bus:[L('bus','Greyhound Noosa → Brisbane',[P.noo,[-26.40,153.03],[-26.48,152.95],[-26.62,152.95],[-26.80,152.98],[-27.08,152.95],[-27.30,153.00],P.bne],'ca 2,5 h',2.5,PASS,0,{pass:1})]},
+ 'bne-byr':{def:'bus',bus:[L('bus','Greyhound Brisbane → Byron Bay',[P.bne,[-27.60,153.10],[-27.71,153.20],[-27.99,153.34],[-28.17,153.53],[-28.24,153.55],[-28.54,153.55],P.byr],'ca 3 h',3,PASS,0,{pass:1})]},
+ 'byr-syd':{def:'fly',fly:[L('bus','Shuttle Byron → Ballina flygplats',[P.byr,[-28.70,153.57],[-28.78,153.55],P.bal],'ca 40 min',0.7,'ca 130–200 kr',170),
+   L('plane','Flyg Ballina → Sydney',[P.bal,P.syd_ap],'ca 1 h 25 min, direkt',1.4,'ca 400–850 kr enkel',600,{arc:1}),
+   L('car','Tåg in till stan',[P.syd_ap,[-33.91,151.19],P.syd],'ca 20 min',0.3,'ca 130 kr',130)],
+  bus:[L('bus','Nattbuss Byron Bay → Sydney',[P.byr,[-28.87,153.56],[-29.46,153.20],[-29.69,152.93],[-30.30,153.11],[-30.65,153.00],[-31.43,152.91],[-31.90,152.46],[-32.41,152.21],[-32.93,151.75],[-33.42,151.34],[-33.70,151.10],P.syd],'ca 13 h',13,PASS,0,{pass:1})]}
+};
+const SEGNAME={'cns-tsv':'Cairns → Townsville','air-bnd':'Airlie Beach → Bundaberg','byr-syd':'Byron Bay → Sydney'};
+const rev=a=>a.slice().reverse();
+const DAIN_PTS=[P.cns,[-16.83,145.69],[-16.74,145.59],[-16.66,145.57],[-16.53,145.47],[-16.46,145.37],[-16.36,145.38],[-16.30,145.40],[-16.23,145.43],[-16.17,145.44],P.ct];
+const REEF_PTS=[P.cns,[-16.88,145.80],[-16.84,145.90],[-16.78,146.05],P.reef];
+const MAG_PTS=[P.tsv,[-19.22,146.84],[-19.16,146.85],P.mag];
+const KAT_PTS=[P.syd,[-33.85,151.10],[-33.82,151.00],[-33.77,150.85],[-33.75,150.69],[-33.76,150.62],[-33.70,150.56],[-33.72,150.43],[-33.71,150.37],P.kat];
+const POK_PTS=[P.syd,[-33.70,151.10],[-33.55,151.20],[-33.42,151.34],[-33.20,151.40],[-32.95,151.42],[-32.83,151.36],P.pok];
+// each stop: hub it leaves from, legs in and out, activities (kr for two), room per night, nights not paid as hotel
+const DEF={
+ dain:{hub:'cns',act:1800,room:1200,car:2300,in:[L('car','Bil Cairns → Cape Tribulation',DAIN_PTS,'ca 2,5 h + kabelfärja',2.5,'hyrbil ca 350–550 kr/dag',0,{how:'<b>Så gör ni:</b> hyr bil på Cairns flygplats i 4 dagar. Kör Captain Cook Highway via Port Douglas och ta Daintree-färjan över floden – vägen är asfalterad hela vägen till Cape Tribulation, ingen 4WD behövs. Vill ni slippa köra finns guidade dagsturer från Cairns.'})],
+  out:[L('car','Bil tillbaka till Cairns',rev(DAIN_PTS),'ca 2,5 h',2.5,'lämna bilen i Cairns')]},
+ dyk:{hub:'cns',act:18200,room:1200,free:2,in:[L('boat','Dykbåt ut till Outer Reef',REEF_PTS,'ca 2 h',2,'ingår i dykkursen')],out:[L('boat','Dykbåten tillbaka till Cairns',rev(REEF_PTS),'ca 2 h',2,'ingår')]},
+ mag:{hub:'tsv',act:700,room:1150,in:[L('ferry','Färja Townsville → Magnetic Island',MAG_PTS,'ca 20 min',0.35,'ca 130–170 kr enkel',150)],out:[L('ferry','Färja tillbaka till Townsville',rev(MAG_PTS),'ca 20 min',0.35,'ca 130–170 kr',150)]},
+ wh:{hub:'air',act:10000,room:1200,free:2,in:[L('sail','Segling ut i Whitsundays',[P.air,[-20.28,148.77],[-20.32,148.86],[-20.37,148.95],[-20.33,149.05],[-20.28,149.07],P.wh],'2 dagar / 2 nätter',0,'ca 4 000–6 000 kr inkl. mat')],
+  out:[L('sail','Segling tillbaka till Airlie Beach',[P.wh,[-20.18,149.04],[-20.10,148.99],[-20.08,148.92],[-20.14,148.85],[-20.22,148.77],P.air],'ingår i seglingen',0,'–')]},
+ lei:{hub:'bnd',outHub:'hvb',act:1400,room:2700,in:[L('small','Småplan Bundaberg → Lady Elliot',[P.bnd,P.lei],'ca 30 min',0.5,'ca 3 600 kr t/r',3600,{arc:1})],out:[L('small','Småplan Lady Elliot → Hervey Bay',[P.lei,P.hvb],'ca 40 min',0.7,'ingår i tur/retur',0,{arc:1})]},
+ kg:{hub:'hvb',outHub:'rbw',act:6800,room:1000,free:2,in:[L('ferry','Färja Hervey Bay → K’gari',[P.hvb,[-25.42,152.92],[-25.41,152.98],P.kfb],'ca 50 min',0.85,'ingår i 4WD-turen'),
+   L('wd','4WD till Lake McKenzie',[P.kfb,[-25.42,153.06],P.lmk],'ca 30 min',0.5,'2–3 dagars guidad tur, ca 2 700–4 000 kr',0,{how:'<b>Så gör ni:</b> boka en guidad 4WD-tur med övernattning från Hervey Bay – ingen egen körning i sanden. Att köra själv kräver vana, särskilt tillstånd och koll på tidvattnet.'})],
+  out:[L('wd','4WD längs 75 Mile Beach',[P.lmk,[-25.47,153.08],P.eur,[-25.59,153.10],[-25.68,153.09],P.hook,[-25.82,153.05],P.rbw],'ca 3 h med lågvatten',3,'ingår i turen')]},
+ noo:{hub:'noo',act:1600,room:1700,in:[],out:[]},
+ bne:{hub:'bne',act:3100,room:1350,in:[],out:[]},
+ byr:{hub:'byr',act:3100,room:2000,in:[],out:[]},
+ syd:{hub:'syd',act:5700,room:1700,in:[],out:[]},
+ blue:{hub:'syd',act:800,room:1350,in:[L('car','Hyrbil Sydney → Blue Mountains',KAT_PTS,'ca 1,5–2 h',1.75,'ca 250–550 kr/dag',0,{how:CAR_SYD})],out:[L('car','Hyrbil Blue Mountains → Sydney',rev(KAT_PTS),'ca 1,5–2 h',1.75,'lämna bilen')]},
+ hun:{hub:'syd',act:800,room:1700,in:[L('car','Hyrbil Sydney → Hunter Valley',POK_PTS,'ca 2,5 h',2.5,'ca 250–550 kr/dag',0,{how:CAR_SYD})],out:[L('car','Hyrbil tillbaka till Sydney',rev(POK_PTS),'ca 2,5 h',2.5,'lämna bilen')]},
+ food:{hub:'syd',act:6500,room:1700,in:[],out:[]},
+ pqc:{act:1200,room:800}
+};
+const DIRECT={'blue>hun':[L('car','Hyrbil Blue Mountains → Hunter Valley',[P.kat,[-33.63,150.28],[-33.51,150.28],[-33.54,150.42],[-33.55,150.66],[-33.60,150.75],[-33.61,150.82],[-33.38,150.99],[-33.20,151.05],[-32.94,151.14],P.pok],'ca 3 h',3,'samma hyrbil',0,{how:'<b>Tips:</b> kör via Bells Line of Road – snyggare än motorvägen. Bestäm vem som kör efter vinprovningen, eller boka en guidad vingårdstur på plats. Gränsen i Australien är 0,5 promille.'})]};
+const INTL={arn_pqc:L('plane','Arlanda → Phu Quoc',[P.arn,P.pqc],'ca 18–24 h, 1–2 byten',21,'ca 6 000–9 000 kr enkel',7500,{arc:1,day:1}),
+ pqc_sin:L('plane','Phu Quoc → Singapore',[P.pqc,P.sin],'ca 2 h',2,'ca 1 000–2 000 kr',1500,{arc:1}),
+ sin_cns:L('plane','Singapore → Cairns',[P.sin,P.cns],'ca 6 h 20 min, direkt',6.3,'ca 2 500–5 000 kr',3750,{arc:1,day:1}),
+ arn_cns:L('plane','Arlanda → Cairns via Singapore',[P.arn,P.sin,P.cns],'ca 24–30 h, 1–2 byten',27,'ca 7 000–11 000 kr enkel',9500,{arc:1,day:1}),
+ home:L('plane','Sydney → Arlanda',[P.syd_ap,P.sin,P.arn],'ca 24–28 h, 1–2 byten',26,'ca 6 000–10 000 kr enkel',8000,{arc:1,day:1})};
+const PLAN0={off:[],n:{},alt:{}};
+let PLAN=JSON.parse(JSON.stringify(PLAN0));
+const isOn=id=>id==='arn'||id==='home'||!PLAN.off.includes(id);
+const nights=id=>PLAN.n[id]!=null?PLAN.n[id]:(DEFN[id]||0);
+const hubOf=id=>DEF[id]&&DEF[id].hub;
+function corridor(a,b,used){const i=HUBS.indexOf(a),j=HUBS.indexOf(b);const out=[];for(let k=i;k<j;k++){const key=HUBS[k]+'-'+HUBS[k+1],sg=SEG[key];const ch=(sg.fly&&PLAN.alt[key])||sg.def;if(sg.fly&&sg.bus)used.push(key);(sg[ch]||sg.bus||sg.fly).forEach(l=>out.push(Object.assign({},l,{fa:NN[HUBS[k]],ta:NN[HUBS[k+1]]})))}
+ const m=[];out.forEach(l=>{const p=m[m.length-1];if(p&&p.pass&&l.pass){const h=p.h+l.h;m[m.length-1]=Object.assign({},p,{t:(h>=9?'Nattbuss ':'Greyhound ')+p.fa+' → '+l.ta,ta:l.ta,p:p.p.concat(l.p.slice(1)),h,how:p.how||l.how,d:'ca '+String(Math.round(h*2)/2).replace('.',',')+' h'})}else m.push(l)});return m}
+function legsBetween(a,b,used){if(a==='pqc'&&b==='home')return [L('plane','Phu Quoc → Arlanda',[P.pqc,P.arn],'ca 18–24 h',21,'ca 6 000–9 000 kr',7500,{arc:1,day:1})];if(DIRECT[a+'>'+b])return DIRECT[a+'>'+b].slice();
+ if(b==='home'){const from=a==='pqc'?null:(DEF[a].outHub||DEF[a].hub);return (DEF[a].out||[]).concat(corridor(from,'syd',used),[INTL.home])}
+ const to=hubOf(b),inl=DEF[b].in||[];
+ if(a==='arn')return b==='pqc'?[INTL.arn_pqc]:[INTL.arn_cns].concat(corridor('cns',to,used),inl);
+ if(a==='pqc')return [INTL.pqc_sin,INTL.sin_cns].concat(corridor('cns',to,used),inl);
+ const from=DEF[a].outHub||DEF[a].hub;let l=(DEF[a].out||[]).concat(corridor(from,to,used),inl);
+ if(!l.length)l=[L('car','Vidare i '+(NN[to]||'stan'),[BSTOPS[IDS.indexOf(a)].ll,BSTOPS[IDS.indexOf(b)].ll],'kort sträcka',0.3,'–')];return l}
+const MON=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+const D0=Date.UTC(2026,11,31),DEADLINE=57;
+const dt=d=>{const x=new Date(D0+d*864e5);return[x.getUTCDate(),MON[x.getUTCMonth()]]};
+const span=(a,b)=>{const[x,m1]=dt(a),[y,m2]=dt(b);return m1===m2?`${x}–${y} ${m2}`:`${x} ${m1}–${y} ${m2}`};
+let ROUTE=null;
+function buildRoute(){const ids=IDS.filter(isOn);const stops=[],legs=[null],media=[],reg=[];let day=0,k=0,used=[];
+ const T={transport:0,stay:0,food:0,other:0,bus:0,fly:0,boat:0,car:0,pass:false};
+ ids.forEach((id,n)=>{const bi=IDS.indexOf(id),b=BSTOPS[bi];const s=Object.assign({},b,{id});
+  if(n>0){const u=[];const lg=legsBetween(ids[n-1],id,u);lg.used=u;used=used.concat(u);legs.push(lg);lg.forEach(l=>{day+=l.day||0;T.transport+=2*(l.kr||0);if(l.pass)T.pass=true;const kk=l.m==='plane'||l.m==='small'?'fly':l.m==='bus'?'bus':(l.m==='car'||l.m==='wd')?'car':'boat';T[kk]+=l.h||0})}
+  const nn=id==='arn'||id==='home'?0:nights(id);s.nights=nn;s.from=day;s.to=day+nn;
+  if(id==='arn')s.eye='Avresa · 31 dec';else if(id==='home'){const[x,m]=dt(day);s.eye='Hemma · '+x+' '+m}
+  else{if(id!=='pqc')k++;s.eye=(id==='pqc'?'Asienstopp':'Stopp '+k)+' · '+span(day,day+nn)+' · '+nn+(nn===1?' natt':' nätter')}
+  if(DEF[id]){const d=DEF[id];s.cost=d.act+d.room*Math.max(0,nn-(d.free||0))+(id==='pqc'?500:1000)*nn;T.stay+=d.act+d.room*Math.max(0,nn-(d.free||0));T.food+=(id==='pqc'?500:1000)*nn;if(d.car){T.transport+=d.car}}
+  day+=nn;stops.push(s);media.push(BMEDIA[bi]);reg.push(BREG[bi])});
+ if(isOn('blue')||isOn('hun'))T.transport+=2300;
+ if(T.pass)T.transport+=6600;T.transport+=1400;
+ T.other=4000+280+(isOn('pqc')?540:0)+10000;
+ T.total=T.transport+T.stay+T.food+T.other;T.days=day;T.used=[...new Set(used)];
+ STOPS=stops;LEGS=legs;MEDIA=media;REG=reg;ROUTE=T;return T}
+function saveState(){try{localStorage.setItem('du27plan',JSON.stringify(PLAN))}catch(e){}}
+function loadState(){let s=null;const h=location.hash.match(/plan=([^&]+)/);if(h){try{s=JSON.parse(decodeURIComponent(h[1]))}catch(e){}}
+ if(!s){try{s=JSON.parse(localStorage.getItem('du27plan')||'null')}catch(e){}}
+ if(s&&typeof s==='object'){PLAN={off:Array.isArray(s.off)?s.off.filter(x=>DEFN[x]!=null):[],n:{},alt:{}};Object.keys(s.n||{}).forEach(k=>{if(DEFN[k]!=null)PLAN.n[k]=Math.max(1,Math.min(21,+s.n[k]||DEFN[k]))});Object.keys(s.alt||{}).forEach(k=>{if(SEG[k]&&(s.alt[k]==='bus'||s.alt[k]==='fly'))PLAN.alt[k]=s.alt[k]})}}
+let STOPS,LEGS,MEDIA,REG;
 
 let SPEED=1;const T=ms=>ms*SPEED;
 const SMALL=matchMedia('(max-width: 700px)').matches;
@@ -367,10 +468,10 @@ function drawLabels(){ctx.textAlign='center';for(const [t,lat,lon,z0,z1] of LABE
  ctx.font=(sea?'italic 600 15px ':'600 17px ')+"'Oswald',Tahoma,sans-serif";ctx.lineWidth=4;ctx.strokeStyle=`rgba(0,0,0,${.35*a})`;const s=sea?t:t.split('').join(' ');ctx.strokeText(s,x,y);ctx.fillStyle=sea?`rgba(170,225,255,${.85*a})`:`rgba(255,248,232,${.85*a})`;ctx.fillText(s,x,y)}}
 function drawLine(pts,M){if(pts.length<2)return;ctx.beginPath();let p=toPx(pts[0][0],pts[0][1]);ctx.moveTo(p[0],p[1]);for(let i=1;i<pts.length;i++){p=toPx(pts[i][0],pts[i][1]);ctx.lineTo(p[0],p[1])}
  ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='rgba(3,12,18,.6)';ctx.lineWidth=M.w+5;ctx.setLineDash([]);ctx.stroke();ctx.strokeStyle=M.line;ctx.lineWidth=M.w+1;ctx.setLineDash(M.dash?M.dash.map(d=>d*(M.w+1)*2.2):[]);ctx.stroke();ctx.setLineDash([])}
-function drawPins(){for(let i=0;i<STOPS.length;i++){const s=STOPS[i];if(s.home||i>pinUpto)continue;const[x,y]=toPx(s.ll[0],s.ll[1]);if(x<-80||y<-50||x>W+50||y>H+50)continue;const now=i===pinUpto;
+function drawPins(){const R=[];for(let i=0;i<STOPS.length;i++){const s=STOPS[i];if(s.home||i>pinUpto)continue;const[x,y]=toPx(s.ll[0],s.ll[1]);if(x<-80||y<-50||x>W+50||y>H+50)continue;const now=i===pinUpto&&!PLANNER;
  if(now){const t=(performance.now()%1600)/1600;ctx.beginPath();ctx.arc(x,y,9+t*18,0,7);ctx.fillStyle=`rgba(60,207,192,${.5*(1-t)})`;ctx.fill();dirty=true}
  ctx.beginPath();ctx.arc(x,y,now?9:6,0,7);ctx.fillStyle=now?'#3CCFC0':'#FF7A50';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#F4EEE2';ctx.stroke();
- if(now||cam.z>5.5){ctx.font="700 13px 'DM Sans',Arial";const w=ctx.measureText(s.name).width;ctx.fillStyle='rgba(11,42,58,.9)';const bx=x+14,by=y-12;ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,w+16,24,8):ctx.rect(bx,by,w+16,24);ctx.fill();ctx.fillStyle='#F4EEE2';ctx.textAlign='left';ctx.fillText(s.name,bx+8,by+16.5)}}}
+ if(now||cam.z>5.5||PLANNER){ctx.font="700 13px 'DM Sans',Arial";const w=ctx.measureText(s.name).width;let bx=x+14,by=y-12;const hit=(X,Y)=>R.some(r=>X<r[0]+r[2]&&X+w+16>r[0]&&Y<r[1]+24&&Y+24>r[1]);if(hit(bx,by)){bx=x-14-w-16;if(hit(bx,by)){by=y+6;bx=x+14;if(hit(bx,by))continue}}R.push([bx,by,w+16]);ctx.fillStyle='rgba(11,42,58,.9)';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,w+16,24,8):ctx.rect(bx,by,w+16,24);ctx.fill();ctx.fillStyle='#F4EEE2';ctx.textAlign='left';ctx.fillText(s.name,bx+8,by+16.5)}}}
 function drawVeh(){if(!VEH)return;const M=MODES[VEH.m];const[x,y]=toPx(VEH.pos[0],VEH.pos[1]);ctx.beginPath();ctx.arc(x,y+3,23,0,7);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill();ctx.beginPath();ctx.arc(x,y,23,0,7);ctx.fillStyle=M.c;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#F4EEE2';ctx.stroke();
  ctx.save();ctx.translate(x,y);if(M.ic==='plane')ctx.rotate(VEH.ang||0);ctx.translate(-13,-13);ctx.scale(26/24,26/24);ctx.fillStyle='#0E2A38';ICONP[M.ic].forEach(p=>ctx.fill(p));ctx.restore()}
 let TRAILS=[],LIVE=null,VEH=null,pinUpto=0;
@@ -379,11 +480,11 @@ function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0A2230';ctx.fi
 let lastEvict=0;function loop(now){if(dirty){dirty=false;draw()}if(now-lastEvict>2000){lastEvict=now;evict()}requestAnimationFrame(loop)}
 
 // ---------- camera ----------
-function focusFor(card){if(SMALL){const lt=card?60:($('leg').offsetHeight||150)+70;const cb=card?($('card').offsetHeight||260)+90:100;return{l:0,r:0,t:lt,b:cb}}return{l:450,r:0,t:70,b:100}}
+function focusFor(card){if(PLANNER)return SMALL?{l:0,r:0,t:60,b:Math.round(innerHeight*.62)+10}:{l:440,r:0,t:70,b:40};if(SMALL){const lt=card?60:($('leg').offsetHeight||150)+70;const cb=card?($('card').offsetHeight||260)+90:100;return{l:0,r:0,t:lt,b:cb}}return{l:450,r:0,t:70,b:100}}
 function camFor(pts,maxZ,card){const f=focusFor(card);let x0=1,x1=0,y0=1,y1=0;pts.forEach(([lat,lon])=>{const x=mx(lon),y=my(lat);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
  const aw=Math.max(120,W-f.l-f.r-100),ah=Math.max(120,H-f.t-f.b-80);const z=Math.min(maxZ||10,Math.log2(Math.min(aw/((x1-x0)*256||1e-9),ah/((y1-y0)*256||1e-9))));
  return{x:(x0+x1)/2,y:(y0+y1)/2,z,fx:(f.l+(W-f.l-f.r)/2)/W,fy:(f.t+(H-f.t-f.b)/2)/H}}
-function regionPts(i){const s=STOPS[i],r=REG[i]||.3;if(s.home)return STOPS.slice(2,15).map(s=>s.ll);return[[s.ll[0]-r,s.ll[1]-r*1.2],[s.ll[0]+r,s.ll[1]+r*1.2]]}
+function regionPts(i){const s=STOPS[i],r=REG[i]||.3;if(s.home){const a=STOPS.filter(s=>DEF[s.id]&&s.id!=='pqc').map(s=>s.ll);return a.length?a:STOPS.map(s=>s.ll)}return[[s.ll[0]-r,s.ll[1]-r*1.2],[s.ll[0]+r,s.ll[1]+r*1.2]]}
 const stopView=i=>camFor(regionPts(i),STOPS[i].home?6:11,true);
 // one continuous camera path per segment: starts at A, zooms out as far as the distance needs while following the vehicle, lands at E
 function makePlan(s,A,E){const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;const F=camFor(pts,11,false);const zf=Math.min(F.z,A.z,E.z);
@@ -398,7 +499,7 @@ function makePlan(s,A,E){const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1
   const S=scale(c),f=focusFor(false),px=(vx-c.x)*S+c.fx*W,py=(vy-c.y)*S+c.fy*H,m=70;
   if(px<f.l+m)c.x-=(f.l+m-px)/S;else if(px>W-m)c.x+=(px-(W-m))/S;if(py<f.t+m)c.y-=(f.t+m-py)/S;else if(py>H-f.b-m)c.y+=(py-(H-f.b-m))/S;return c};
  return{pts,raw,posAt,camAt}}
-function prefetchLeg(i){if(!LEGS[i])return;let A=stopView(i-1);const legs=LEGS[i];legs.forEach((s,j)=>{const E=j===legs.length-1?stopView(i):(()=>{const p=s.p[s.p.length-1];const c=camFor([[p[0]-.7,p[1]-.8],[p[0]+.7,p[1]+.8]],11,false);return c})();const pl=makePlan(s,A,E);for(let k=0;k<=1.0001;k+=1/24)prefetchCam(pl.camAt(k),3-k);prefetchCam(E,3);A=E})}
+function prefetchLeg(i){if(!LEGS[i])return;let A=stopView(i-1);const legs=LEGS[i];legs.forEach((s,j)=>{const E=j===legs.length-1?stopView(i):(()=>{const p=s.p[s.p.length-1];const c=camFor([[p[0]-.3,p[1]-.35],[p[0]+.3,p[1]+.35]],11,false);return c})();const pl=makePlan(s,A,E);for(let k=0;k<=1.0001;k+=1/24)prefetchCam(pl.camAt(k),3-k);prefetchCam(E,3);A=E})}
 let camAnim=null;
 function animateCam(target,dur){return new Promise(res=>{const a={...cam};const t0=performance.now();const tok=Symbol();camAnim=tok;const d=T(dur||1600);
  const st=now=>{if(camAnim!==tok)return res();const k=Math.min(1,(now-t0)/d),e=ss(k),o=Math.sin(Math.PI*k)*Math.min(1.2,Math.hypot(target.x-a.x,target.y-a.y)*scale(a)/W*.6);
@@ -410,7 +511,7 @@ function showLeg(i,j){const s=LEGS[i][j],M=MODES[s.m];$('lIc').style.background=
  if(s.how){$('lHow').style.display='';$('lHow').innerHTML=s.how}else $('lHow').style.display='none';
  $('lSteps').innerHTML=LEGS[i].length>1?LEGS[i].map((_,k)=>`<i class="${k<j?'done':k===j?'on':''}"></i>`).join(''):'';$('leg').classList.add('show')}
 function hideLeg(){$('leg').classList.remove('show')}
-function showCard(i){const s=STOPS[i];$('cImg').parentNode.style.display='none';$('cEye').textContent=s.eye;$('cHand').textContent=s.hand;$('cTitle').textContent=s.name;$('cLead').textContent=s.lead;
+function showCard(i){const s=STOPS[i];$('cPlan').hidden=!s.home;$('cImg').parentNode.style.display='none';$('cEye').textContent=s.eye;$('cHand').textContent=s.hand;$('cTitle').textContent=s.name;$('cLead').textContent=s.lead;
  $('cMust').innerHTML='';s.must.forEach(m=>{const li=document.createElement('li');li.textContent=m;$('cMust').appendChild(li)});
  const leg=LEGS[i];if(leg){$('cRoute').style.display='';$('cRoute').textContent='Hit: '+leg.map(x=>MODES[x.m].name+' '+x.d.replace(/^ca /,'')).join(' → ')}else $('cRoute').style.display='none';$('card').classList.add('show')}
 function hideCard(){$('card').classList.remove('show')}
@@ -430,7 +531,8 @@ function restartCycle(i){clearInterval(cycleT);cycleT=setInterval(()=>showPhoto(
 function hideScene(){$('scene').classList.remove('show');document.body.classList.remove('at');clearInterval(cycleT)}
 
 // dots + legend
-STOPS.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',(i+1)+'. '+s.name);b.title=s.name;b.onclick=()=>jump(i);$('dots').appendChild(b)});
+function buildDots(){$('dots').innerHTML='';STOPS.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',(i+1)+'. '+s.name);b.title=s.name;b.onclick=()=>{if(PLANNER)closePlanner();jump(i)};$('dots').appendChild(b)})}
+buildRoute();buildDots();
 function updDots(k){[...$('dots').children].forEach((b,i)=>{b.classList.toggle('on',i===k);b.classList.toggle('done',i<k)});const on=$('dots').children[k];if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'})}
 ['plane','bus','boat','sail','car','small'].forEach(k=>{const d=document.createElement('span');d.innerHTML=`<i style="background:${MODES[k].c}"></i>`;d.appendChild(document.createTextNode(MODES[k].name));$('legend').appendChild(d)});
 
@@ -446,23 +548,23 @@ function runSeg(s,A,E,tk){return new Promise(res=>{const pl=makePlan(s,A,E),dur=
 async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();hideScene();updDots(i);pinUpto=i-1;trailsUpTo(i-1);preload(i);prefetchLeg(i);
  const legs=LEGS[i];await sleep(T(700));if(tk!==token)return;
  for(let j=0;j<legs.length;j++){if(tk!==token)return;showLeg(i,j);const s=legs[j];const A={...cam};
-  const E=j===legs.length-1?stopView(i):(()=>{const p=s.p[s.p.length-1];return camFor([[p[0]-.7,p[1]-.8],[p[0]+.7,p[1]+.8]],11,false)})();
+  const E=j===legs.length-1?stopView(i):(()=>{const p=s.p[s.p.length-1];return camFor([[p[0]-.3,p[1]-.35],[p[0]+.3,p[1]+.35]],11,false)})();
   await runSeg(s,A,E,tk);if(tk!==token)return;if(j<legs.length-1)await sleep(T(s.how?2200:900))}
  if(tk!==token)return;VEH=null;dirty=true;await arrive(i,tk,true)}
 async function arrive(i,tk,flown){showCard(i);if(!flown)await animateCam(stopView(i),2200);else{await sleep(T(legHasHow(i)?2200:900));hideLeg()}if(tk!==token)return;hideLeg();pinUpto=i;dirty=true;
  prefetchLeg(i+1);preload(i+1);
- if(STOPS[i].home){await sleep(T(1500));if(tk===token)showScene(i);setPlaying(false);return}
+ if(STOPS[i].home){showWhole(true);setPlaying(false);return}
  await sleep(T(1400));if(tk!==token)return;showScene(i);
  if(playing){extraHold=false;await wait(T(26000));while(tk===token&&playing&&extraHold){extraHold=false;await wait(T(12000))}if(tk===token&&playing)playLeg(cur+1)}}
 const legHasHow=i=>{const l=LEGS[i];return l&&l[l.length-1].how};
 function jump(i){const tk=++token;cur=i;clearTimeout(holdT);VEH=null;LIVE=null;hideLeg();hideCard();hideScene();updDots(i);trailsUpTo(i);pinUpto=i-1;preload(i);prefetchCam(stopView(i),9);arrive(i,tk,false)}
 function setPlaying(p){playing=p;$('play').setAttribute('aria-label',p?'Pausa':'Spela');$('playIc').innerHTML=p?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 5v14l12-7z"/>'}
-$('play').onclick=()=>{if(playing){setPlaying(false);clearTimeout(holdT)}else{setPlaying(true);if(STOPS[cur].home)jump(0);else if($('card').classList.contains('show'))playLeg(cur+1)}};
+$('play').onclick=()=>{if(PLANNER)closePlanner();if(playing){setPlaying(false);clearTimeout(holdT)}else{setPlaying(true);if(STOPS[cur].home)jump(0);else if($('card').classList.contains('show'))playLeg(cur+1)}};
 $('next').onclick=()=>{if(cur<STOPS.length-1)playLeg(cur+1)};
 $('prev').onclick=()=>{if(cur>0)jump(cur-1)};
 const SPEEDS=[[1,'lugnt'],[1.5,'långsamt'],[.65,'snabbt']];let si=0;
 $('speed').onclick=()=>{si=(si+1)%SPEEDS.length;SPEED=SPEEDS[si][0];$('speed').textContent='Tempo: '+SPEEDS[si][1]};
-addEventListener('keydown',e=>{if(!$('intro').classList.contains('hide'))return;if(e.key==='ArrowRight'){e.preventDefault();$('next').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click()}else if(e.key===' '){e.preventDefault();$('play').click()}});
+addEventListener('keydown',e=>{if(!$('intro').classList.contains('hide')||PLANNER)return;if(e.key==='ArrowRight'){e.preventDefault();$('next').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click()}else if(e.key===' '){e.preventDefault();$('play').click()}});
 addEventListener('resize',resize);
 
 // ---------- preload: base pyramid over the whole route + the first legs ----------
@@ -473,6 +575,52 @@ cam=stopView(0);
 (()=>{const bb=[[66,5],[-45,160]];for(let z=2;z<=5;z++){const n=1<<z;const x0=Math.floor(mx(bb[0][1])*n),x1=Math.floor(mx(bb[1][1])*n),y0=Math.floor(my(bb[0][0])*n),y1=Math.floor(my(bb[1][0])*n);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){want(z,x,y,10-z);need++}}
  prefetchCam(cam,9);prefetchLeg(1);need=TILES.size;prog()})();
 requestAnimationFrame(loop);
+loadState();buildRoute();buildDots();
+// ---------- planner mode ----------
+const kr=n=>Math.round(n/100)*100;const fk=n=>kr(n).toLocaleString('sv-SE').replace(/ /g,' ')+' kr';
+const fh=h=>{h=Math.round(h*2)/2;return String(h).replace('.',',')+' h'};
+const ICO={bus:'🚌',fly:'✈️'};
+function showWhole(anim){TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s)));pinUpto=STOPS.length-1;VEH=null;LIVE=null;dirty=true;
+ let pts=STOPS.filter(s=>DEF[s.id]&&s.id!=='pqc').map(s=>s.ll);if(!pts.length)pts=STOPS.map(s=>s.ll);
+ const c=camFor(pts.concat([[pts[0][0]+.8,pts[0][1]],[pts[pts.length-1][0]-.8,pts[pts.length-1][1]]]),7.5,false);prefetchCam(c,9);if(anim)animateCam(c,1100);else{Object.assign(cam,c);dirty=true}}
+function openPlanner(){token++;camAnim=null;setPlaying(false);clearTimeout(holdT);hideLeg();hideCard();hideScene();$('intro').classList.add('hide');PLANNER=true;document.body.classList.add('planning');$('planner').classList.add('show');renderPlanner();showWhole(true)}
+function closePlanner(){PLANNER=false;document.body.classList.remove('planning');$('planner').classList.remove('show');dirty=true}
+function segOpt(key,v){const ls=SEG[key][v];const h=ls.reduce((a,l)=>a+(l.h||0),0),c=ls.reduce((a,l)=>a+2*(l.kr||0),0);return{h,c}}
+function segRow(key){const cur=PLAN.alt[key]||SEG[key].def;return `<div class="pseg"><span class="pk">${SEGNAME[key]}</span><div class="seg2">`+['bus','fly'].map(v=>{const o=segOpt(key,v);return `<button type="button" data-seg="${key}" data-v="${v}" class="${cur===v?'on':''}">${ICO[v]} ${v==='bus'?'Buss':'Flyg'} ${fh(o.h)}<small>${o.c?fk(o.c)+' för två':'ingår i busspasset'}</small></button>`}).join('')+`</div></div>`}
+function renderPlanner(){const T=ROUTE;const over=T.days-DEADLINE;const[hx,hm]=dt(T.days);
+ const usedAt={};LEGS.forEach((l,n)=>{if(l&&l.used)usedAt[n]=l.used});
+ const pos={};STOPS.forEach((s,n)=>pos[s.id]=n);
+ let h=`<header class="ph"><div><p class="eyebrow">Planeringsläge</p><h2>Planera resan</h2></div><button type="button" class="px" id="pClose" aria-label="Stäng">×</button></header>
+ <div class="psum">
+  <div class="pbig"><b>${fk(T.total)}</b><span>för två · ${fk(T.total/2)} per person</span></div>
+  <div class="pdays ${over>0?'bad':'ok'}"><b>${T.days} dagar</b><span>31 dec → ${hx} ${hm} · ${over>0?over+(over===1?' dag':' dagar')+' för mycket':over===0?'precis till 26 feb':(-over)+(over===-1?' dag':' dagar')+' kvar till 26 feb'}</span></div>
+  <p class="pbr">Transport ${fk(T.transport)} · Boende & aktiviteter ${fk(T.stay)} · Mat ${fk(T.food)} · Försäkring, visum & buffert ${fk(T.other)}</p>
+  <p class="pbr">Restid: ✈️ ${fh(T.fly)} · 🚌 ${fh(T.bus)} · 🚗 ${fh(T.car)} · ⛵ ${fh(T.boat)}</p>
+  <div class="pbtns"><button type="button" class="start" id="pPlay">Spela den här rutten ▶</button><button type="button" class="pill" id="pCopy">Kopiera länk</button><button type="button" class="pill" id="pReset">Återställ</button></div>
+  <p class="pmsg" id="pMsg" aria-live="polite"></p>
+ </div><ol class="plist">`;
+ h+=`<li class="pfix">✈️ Avresa Arlanda · 31 dec</li>`;if(usedAt[1])usedAt[1].forEach(k=>h+=segRow(k));
+ IDS.forEach(id=>{if(id==='arn'||id==='home')return;const on=isOn(id),b=BSTOPS[IDS.indexOf(id)],n=pos[id];const s=on?STOPS[n]:null;const nn=nights(id);
+  h+=`<li class="pst ${on?'':'off'}"><label><input type="checkbox" data-id="${id}" ${on?'checked':''}><span><b>${b.name}</b><small>${on?span(s.from,s.to):'bortvald'}</small></span></label>
+   <div class="pn"><button type="button" data-n="${id}" data-d="-1" ${!on||nn<=(MINN[id]||1)?'disabled':''} aria-label="En natt mindre">−</button><span>${nn} n</span><button type="button" data-n="${id}" data-d="1" ${!on?'disabled':''} aria-label="En natt mer">+</button></div>
+   <span class="pc">${on?fk(s.cost):''}</span></li>`;
+  if(on&&usedAt[n+1])usedAt[n+1].forEach(k=>h+=segRow(k))});
+ h+=`<li class="pfix">✈️ Hem till Arlanda · ${hx} ${hm}</li></ol><p class="fine">Kostnad per stopp = aktiviteter, boende och mat för två. Transport räknas i summan överst. Alla belopp är uppskattningar.</p>`;
+ $('planner').innerHTML=h}
+function replan(){buildRoute();saveState();cur=0;buildDots();updDots(-1);renderPlanner();showWhole(true)}
+$('planner').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='pClose'){closePlanner();jump(0);return}
+ if(b.id==='pPlay'){closePlanner();setPlaying(true);jump(0);return}
+ if(b.id==='pReset'){PLAN=JSON.parse(JSON.stringify(PLAN0));replan();return}
+ if(b.id==='pCopy'){const u=location.origin+location.pathname+'#plan='+encodeURIComponent(JSON.stringify(PLAN));const done=()=>{const m=$('pMsg');if(m)m.textContent='Länken är kopierad – skicka den så ser andra er version.'};
+  if(navigator.clipboard)navigator.clipboard.writeText(u).then(done,()=>{const m=$('pMsg');if(m)m.textContent=u});else{const m=$('pMsg');if(m)m.textContent=u}return}
+ if(b.dataset.seg){PLAN.alt[b.dataset.seg]=b.dataset.v;replan();return}
+ if(b.dataset.n){const id=b.dataset.n;PLAN.n[id]=Math.max(MINN[id]||1,Math.min(21,nights(id)+(+b.dataset.d)));replan();return}});
+$('planner').addEventListener('change',e=>{const c=e.target;if(c.dataset&&c.dataset.id){const id=c.dataset.id;PLAN.off=PLAN.off.filter(x=>x!==id);if(!c.checked)PLAN.off.push(id);replan()}});
+$('planBtn').onclick=()=>PLANNER?closePlanner():openPlanner();
+$('cPlan').onclick=openPlanner;
+$('introPlan').onclick=e=>{e.preventDefault();openPlanner()};
+
 $('start').onclick=()=>{$('intro').classList.add('hide');setPlaying(true);jump(0)};
 updDots(0);
 
