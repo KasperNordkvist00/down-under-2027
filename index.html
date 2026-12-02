@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Down Under 2027 · Resan på kartan</title>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400..700&family=DM+Sans:wght@400;500;700&family=Caveat:wght@600&display=swap">
 <style>
 /*
@@ -18,10 +17,7 @@ LAYOUT: karta i bakgrunden, sträck-kort uppe till vänster, stopp-kort nere til
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#06161F;color:var(--sand);font:16px/1.5 'DM Sans',Arial,sans-serif;overflow:hidden}
 h1,h2,h3{font-family:'Oswald',Tahoma,sans-serif;font-weight:600;margin:0;line-height:1.05;text-wrap:balance}
-#map{position:fixed;inset:0;background:#0B2A3A}
-.maplibregl-ctrl-attrib{font-size:10px;background:rgba(6,22,31,.6)!important;color:#BFD8D5}
-.maplibregl-ctrl-attrib a{color:#E3EEEC}
-.maplibregl-ctrl-bottom-right{bottom:76px}
+#map{position:fixed;inset:0;display:block;background:radial-gradient(120% 90% at 50% 40%,#14506A 0,#0B3346 55%,#071F2C 100%)}
 
 /* top bar */
 .top{position:fixed;left:0;right:0;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:12px max(2vw,12px);background:linear-gradient(180deg,rgba(6,22,31,.8),rgba(6,22,31,0));pointer-events:none}
@@ -147,20 +143,19 @@ body.at .card p.lead{display:none}
 .card h2{font-size:24px}
 .card ul{font-size:14px}
 .speed{display:none}
-.maplibregl-ctrl-bottom-right{bottom:70px}
 }
 @media(prefers-reduced-motion:reduce){.card figure img,.intro img,.pin.now{animation:none}}
 </style>
 </head>
 <body>
-<div id="map" role="region" aria-label="Karta som visar resan"></div>
+<canvas id="map" role="img" aria-label="Karta som visar resan"></canvas>
 
 <div class="top">
 <span class="brand">Down Under 2027</span>
 <span class="sp"></span>
 <a class="pill" href="plan.html">Hela planen</a>
 <button class="pill" id="follow" type="button" aria-pressed="false">Kamera: översikt</button>
-<button class="pill" id="layers" type="button">Karta</button>
+
 </div>
 
 <section class="leg" id="leg" aria-live="polite">
@@ -171,8 +166,8 @@ body.at .card p.lead{display:none}
 </section>
 
 <div class="dim" id="dim"></div>
-<section class="scene" id="scene" aria-label="Bilder och video från stoppet">
-<div class="stage" id="stage"><div id="yt"></div><p class="cap" id="sCap"></p><p class="cred" id="sCred"></p><button class="sound" id="sound" type="button">Ljud på</button></div>
+<section class="scene" id="scene" aria-label="Bilder från stoppet">
+<div class="stage" id="stage"><p class="cap" id="sCap"></p><p class="cred" id="sCred"></p></div>
 <div class="thumbs" id="thumbs"></div>
 </section>
 <article class="card" id="card" aria-live="polite">
@@ -208,13 +203,12 @@ body.at .card p.lead{display:none}
 </div>
 </div>
 
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script>
 {
-const fp=(n,w=1200)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(n.replace(/ /g,'_'))+'?width='+w;
+const fp=(n,w=1600)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(n.replace(/ /g,'_'))+'?width='+w;
 const fpage=n=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(n.replace(/ /g,'_'));
 const $=id=>document.getElementById(id);
-
 const ICON={
  plane:'<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
  bus:'<path d="M4 16c0 .9.4 1.7 1 2.2V20a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h8v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1.8c.6-.5 1-1.3 1-2.2V6c0-3.5-3.6-4-8-4S4 2.5 4 6zm3.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m9 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3M18 11H6V6h12z"/>',
@@ -222,6 +216,7 @@ const ICON={
  sail:'<path d="M11 2v15H3zM13 4c4 3 6 8 5 13h-5zM2 19h20l-2 3H4z"/>',
  car:'<path d="M18.9 6c-.2-.6-.8-1-1.4-1h-11c-.7 0-1.2.4-1.4 1L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3M5 11l1.5-4.5h11L19 11z"/>'
 };
+
 const MODES={
  plane:{c:'#FF7A50',ic:'plane',name:'Flyg',line:'#FFD7A8',w:3,dash:[2,2]},
  small:{c:'#FF9A76',ic:'plane',name:'Småplan',line:'#FFD7A8',w:3,dash:[1,2]},
@@ -232,14 +227,16 @@ const MODES={
  car:{c:'#E8B04A',ic:'car',name:'Bil',line:'#E8B04A',w:5,dash:null},
  wd:{c:'#E8B04A',ic:'car',name:'4WD',line:'#E8B04A',w:5,dash:null}
 };
-const svgIc=(k,col='#0E2A38')=>`<svg viewBox="0 0 24 24" fill="${col}" aria-hidden="true">${ICON[k]}</svg>`;
 
+const svgIc=(k,col='#0E2A38')=>`<svg viewBox="0 0 24 24" fill="${col}" aria-hidden="true">${ICON[k]}</svg>`;
+const ICONP={};Object.keys(ICON).forEach(k=>{const m=ICON[k].match(/d="([^"]+)"/g)||[];ICONP[k]=m.map(x=>new Path2D(x.slice(3,-1)))});
 // [lat,lng]
 const P={arn:[59.65,17.92],pqc:[10.06,104.04],sin:[1.36,103.99],cns:[-16.92,145.77],pd:[-16.48,145.46],dfe:[-16.25,145.32],ct:[-16.09,145.46],reef:[-16.73,146.25],
  inn:[-17.52,146.03],card:[-18.26,146.03],tsv:[-19.25,146.82],mag:[-19.12,146.85],bow:[-20.01,148.24],air:[-20.27,148.72],wh:[-20.24,149.03],
  mky:[-21.14,149.19],rok:[-23.38,150.51],gla:[-23.84,151.26],agn:[-24.21,151.90],bnd:[-24.87,152.35],lei:[-24.11,152.71],hvb:[-25.29,152.85],
  kfb:[-25.39,153.03],lmk:[-25.45,153.05],eur:[-25.51,153.13],hook:[-25.79,153.08],rbw:[-25.90,153.09],noo:[-26.39,153.09],cal:[-26.80,153.13],
  bne:[-27.47,153.03],gc:[-28.0,153.40],byr:[-28.64,153.61],bal:[-28.83,153.56],syd_ap:[-33.94,151.18],syd:[-33.86,151.21],kat:[-33.71,150.31],pok:[-32.78,151.29],sydfood:[-33.87,151.22]};
+
 
 const STOPS=[
  {ll:P.arn,z:9,name:'Arlanda',eye:'Avresa · 31 dec',hand:'Hej då, snö!',lead:'Vi lämnar mörka Stockholm på nyårsafton – ofta billigare flyg – och flyger söderut mot värmen.',must:['Byte i Mellanöstern eller Asien','Nyår någonstans över molnen'],photo:null},
@@ -259,6 +256,7 @@ const STOPS=[
  {ll:P.sydfood,z:14,name:'Mat & vin i Sydney',eye:'22–25 feb · 3 nätter',hand:'Sista kvällarna ska firas',lead:'Avslutning med middagar från Good Food Guide.',must:['Saint Peter eller Sixpenny för finkrog','Bennelong inne i Operahuset','Bathers’ Pavilion vid Balmoral Beach'],photo:['Sydney Opera House - Dec 2008.jpg','']},
  {ll:P.arn,z:6,name:'Hemma igen',eye:'26 feb',hand:'Vi ses Down Under!',lead:'Brunbrända, certifierade dykare och med en vinlåda för mycket.',must:['8 veckor','12 stopp i Australien','Flyg, buss, båt, bil och segelbåt'],photo:['Whitehaven Beach, Whitsunday Islands National Park.jpg','Timothy Wakeham'],home:true}
 ];
+
 
 const CAR_SYD='<b>Så gör ni:</b> hyr bil 18–22 feb på Sydney flygplats eller i stan – jämför på t.ex. DiscoverCars. Räkna med ca 40–80 AUD/dag + bensin. Vänstertrafik och oftast automat. Ta med körkortet och kolla om ni behöver internationellt körkortstillstånd. Vägtullar i Sydney dras automatiskt via hyrbilens e-tag.';
 // legs[i] = segments from STOPS[i-1] to STOPS[i]
@@ -296,194 +294,174 @@ const LEGS=[null,
 ];
 
 
-// media per stop: v = YouTube video (id, start sec), g = photos [file, author, caption]
+
+const REG=[2.5,3,0.9,1.1,1.0,0.7,0.75,1.1,0.8,0.7,0.7,0.7,0.8,0.85,0.9,0.5,0];
+const LABELS=[['SVERIGE',62,16,3],['VIETNAM',14.5,107.5,3],['SINGAPORE',1.3,103.8,4.5],['AUSTRALIEN',-25.5,134,3],['INDONESIEN',-2,118,3.5],['Korallhavet',-17.5,151,5.5],['Stora barriärrevet',-18.2,147.6,6.5],['Tasmanhavet',-36,158,5]];
 const MEDIA=[
  {},
- {v:['Jcp600o6ou0',5],g:[['Star Beach (Bãi Sao).jpg','','Sao Beach'],['Beautiful beach on Phu Quoc island Vietnam (39543775721).jpg','dronepicr','Stränderna på västkusten'],['Phu quoc plage sao.jpg','ntt','Bad i turkost vatten']]},
- {v:['2R0bakdv2cw',5],g:[['Cape tribulation.jpg','','Cape Tribulation'],['Mossman River and Gorge.JPG','Photnart','Bad i Mossman Gorge'],['Daintree River, North Queensland.jpg','','Krokodilspaning på Daintree River']]},
- {v:['_exuGj7ICSc',20],g:[['Coral Outcrop Flynn Reef.jpg','Toby Hudson','Korallerna på Outer Reef'],['Great Barrier Reef 4.JPG','Cookaa','Dykning på revet'],['Clownfish, Great Barrier Reef, Cairns, Australia.jpg','Leonard Low','Clownfiskar']]},
- {v:['zTv6m5I0JHY',0],g:[['Horseshoe Bay Stevage.jpg','Stevage','Utsikten från Forts Walk'],['MagneticIslandNov022024 01.jpg','Hagai Agmon-Snir','Magnetic Island från ovan']]},
- {v:['V9GicPbPQIE',5],g:[['Whitehaven Beach, Whitsunday Island, Queensland.jpg','Slug69','Whitehaven Beach'],['Hill Inlet at the end of Whitehaven Beach in the Whitsundays.JPG','Isderion','Hill Inlet från utsiktspunkten'],['Whitsunday Island - Whitehaven Beach 01.jpg','Damien Dempsey','Vit sand som gnisslar']]},
- {v:['mYEflRuqU-w',10],g:[['Lady Elliot Island SVII.jpg','Underwater Earth / Catlin Seaview Survey','Revet runt ön'],['Green Turtle taking a breath.jpg','','Havssköldpadda'],['Lady Elliot Island.jpg','LordDimwit','Ön från luften']]},
- {v:['hFOiB0GpHCo',5],g:[['Australia, Queensland, Fraser Island, Lake McKenzie.jpg','Lucas·G','Bad i Lake McKenzie'],['Lake McKenzie Fraser Island.jpg','UrbanDruid','Kristallklart sötvatten']]},
- {v:['1hQ03o_RoIE',5],g:[['Noosa Heads Berach, QLD Nov 2013.jpg','Donaldytong','Main Beach – surf'],['Laguna Lookout, Noosa National Park, Noosa Heads, Queensland.jpg','Kgbo','Utsikt i nationalparken']]},
- {v:['OiCt7QnOdzM',5],g:[['Story Bridge seen from Howard Smith Wharves, Brisbane 01.jpg','Chris Olszewski','Story Bridge och Howard Smith Wharves'],['Brisbane City Skyline.jpg','Nickwallen','Brisbane vid floden']]},
- {v:['XlgR-HGBiUg',5],g:[['Cape Byron Lighthouse, Byron Bay.jpg','Maria Migan','Soluppgång vid fyren'],['Aerial view of Cape Byron Lighthouse, Cape Byron State Conservation Area.jpg','','Australiens östligaste punkt']]},
- {v:['UHGhj5aPX5M',5],g:[['Sydney Harbour including Harbour bridge and Opera House.jpg','Gibrate1','Hamnen i solnedgång'],['Surfers Bondi Beach (30926927634).jpg','','Surf på Bondi'],['Sydney Opera House 01.jpg','Bernard Gagnon','Operahuset från bron']]},
- {v:['2qJyNxu3c60',0],g:[['Blue mountains - three sisters.jpg','Diliff','Three Sisters'],['Three Sisters from echo point.jpg','MrActiniuM','Echo Point i Katoomba']]},
- {v:['stKUj4T9G_k',5],g:[['Pokolbin, Australia (Unsplash).jpg','','Vingårdarna i Pokolbin'],['DJI Mavic - hunter valley.jpg','','Hunter Valley från luften']]},
- {v:['yY2xRxycjDE',5],g:[['Sydney Opera House - Dec 2008.jpg','Diliff','Middag vid Operahuset'],['Sydney Opera House and Harbour Bridge Dusk 2019-06-21.jpg','Benh','Skymning över hamnen']]},
+ {g:[['Star Beach (Bãi Sao).jpg','','Sao Beach'],['Beautiful beach on Phu Quoc island Vietnam (39543775721).jpg','dronepicr','Stränderna på västkusten'],['Phu quoc plage sao.jpg','ntt','Bad i turkost vatten']]},
+ {g:[['Cape tribulation.jpg','','Cape Tribulation'],['Mossman River and Gorge.JPG','Photnart','Bad i Mossman Gorge'],['Daintree River, North Queensland.jpg','','Krokodilspaning på Daintree River']]},
+ {g:[['Coral Outcrop Flynn Reef.jpg','Toby Hudson','Korallerna på Outer Reef'],['Great Barrier Reef 4.JPG','Cookaa','Dykning på revet'],['Clownfish, Great Barrier Reef, Cairns, Australia.jpg','Leonard Low','Clownfiskar']]},
+ {g:[['Horseshoe Bay Stevage.jpg','Stevage','Utsikten från Forts Walk'],['MagneticIslandNov022024 01.jpg','Hagai Agmon-Snir','Magnetic Island från ovan']]},
+ {g:[['Whitehaven Beach, Whitsunday Island, Queensland.jpg','Slug69','Whitehaven Beach'],['Hill Inlet at the end of Whitehaven Beach in the Whitsundays.JPG','Isderion','Hill Inlet från utsiktspunkten'],['Whitsunday Island - Whitehaven Beach 01.jpg','Damien Dempsey','Vit sand som gnisslar']]},
+ {g:[['Lady Elliot Island SVII.jpg','Underwater Earth / Catlin Seaview Survey','Revet runt ön'],['Green Turtle taking a breath.jpg','','Havssköldpadda'],['Lady Elliot Island.jpg','LordDimwit','Ön från luften']]},
+ {g:[['Australia, Queensland, Fraser Island, Lake McKenzie.jpg','Lucas·G','Bad i Lake McKenzie'],['Lake McKenzie Fraser Island.jpg','UrbanDruid','Kristallklart sötvatten']]},
+ {g:[['Noosa Heads Berach, QLD Nov 2013.jpg','Donaldytong','Main Beach – surf'],['Laguna Lookout, Noosa National Park, Noosa Heads, Queensland.jpg','Kgbo','Utsikt i nationalparken']]},
+ {g:[['Story Bridge seen from Howard Smith Wharves, Brisbane 01.jpg','Chris Olszewski','Story Bridge och Howard Smith Wharves'],['Brisbane City Skyline.jpg','Nickwallen','Brisbane vid floden']]},
+ {g:[['Cape Byron Lighthouse, Byron Bay.jpg','Maria Migan','Soluppgång vid fyren'],['Aerial view of Cape Byron Lighthouse, Cape Byron State Conservation Area.jpg','','Australiens östligaste punkt']]},
+ {g:[['Sydney Harbour including Harbour bridge and Opera House.jpg','Gibrate1','Hamnen i solnedgång'],['Surfers Bondi Beach (30926927634).jpg','','Surf på Bondi'],['Sydney Opera House 01.jpg','Bernard Gagnon','Operahuset från bron']]},
+ {g:[['Blue mountains - three sisters.jpg','Diliff','Three Sisters'],['Three Sisters from echo point.jpg','MrActiniuM','Echo Point i Katoomba']]},
+ {g:[['Pokolbin, Australia (Unsplash).jpg','','Vingårdarna i Pokolbin'],['DJI Mavic - hunter valley.jpg','','Hunter Valley från luften']]},
+ {g:[['Sydney Opera House - Dec 2008.jpg','Diliff','Middag vid Operahuset'],['Sydney Opera House and Harbour Bridge Dusk 2019-06-21.jpg','Benh','Skymning över hamnen']]},
  {g:[['Whitehaven Beach, Whitsunday Islands National Park.jpg','Timothy Wakeham','Tills nästa gång']]}
 ];
 
-const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let SPEED=1;
-const T=ms=>ms*SPEED;
+let SPEED=1;const T=ms=>ms*SPEED;
+const SMALL=matchMedia('(max-width: 700px)').matches;
 
 // geometry ([lat,lng])
 const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-function arcPts(a,b,n=90){const mid=lerp(a,b,.5),dx=b[1]-a[1],dy=b[0]-a[0],k=.2;const c=[mid[0]+dx*k,mid[1]-dy*k];const out=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;out.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}return out}
-function densify(pts){const out=[pts[0]];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],n=Math.max(10,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*14));for(let j=1;j<=n;j++)out.push(lerp(a,b,j/n))}return out}
+function arcPts(a,b,n=120){const mid=lerp(a,b,.5),dx=b[1]-a[1],dy=b[0]-a[0],k=.2;const c=[mid[0]+dx*k,mid[1]-dy*k];const out=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;out.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}return out}
+function densify(pts){const out=[pts[0]];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],n=Math.max(12,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*16));for(let j=1;j<=n;j++)out.push(lerp(a,b,j/n))}return out}
 function segPts(s){if(!s._p){let p=[];if(s.arc){for(let i=1;i<s.p.length;i++){const a=arcPts(s.p[i-1],s.p[i]);p=p.concat(i>1?a.slice(1):a)}}else p=densify(s.p);s._p=p}return s._p}
-const ll=p=>[p[1],p[0]];
 function cumLen(pts){const c=[0];for(let i=1;i<pts.length;i++)c.push(c[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return c}
-function bearing(a,b){const r=Math.PI/180,f1=a[0]*r,f2=b[0]*r,dl=(b[1]-a[1])*r;return Math.atan2(Math.sin(dl)*Math.cos(f2),Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl))/r}
 
-// styles
-const SAT={version:8,sources:{
- sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Bilder © Esri, Maxar, Earthstar Geographics'},
- lbl:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19}},
- layers:[{id:'bg',type:'background',paint:{'background-color':'#0B2A3A'}},{id:'sat',type:'raster',source:'sat',paint:{'raster-saturation':.15,'raster-contrast':.08,'raster-fade-duration':200}},{id:'lbl',type:'raster',source:'lbl',paint:{'raster-opacity':.9}}]};
-const VECT='https://tiles.openfreemap.org/styles/liberty';
-let isSat=true;
+// ---------- canvas map ----------
+const cv=$('map'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,W>1800?1.25:2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';dirty=true}
+const mx=lon=>(lon+180)/360;
+const my=lat=>{const s=Math.sin(Math.max(-85,Math.min(85,lat))*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+let cam={x:mx(18),y:my(59),z:3,fx:.5,fy:.5};let dirty=true;
+const focus=()=>{if(SMALL){const lt=$('leg').classList.contains('show')?($('leg').offsetHeight+70):60;const cb=$('card').classList.contains('show')?$('card').offsetHeight+90:100;return{l:0,r:0,t:lt,b:cb}}return{l:$('card').classList.contains('show')||$('leg').classList.contains('show')?450:0,r:0,t:70,b:100}};
+function toPx(lat,lon){const S=256*Math.pow(2,cam.z);return[(mx(lon)-cam.x)*S+cam.fx*W,(my(lat)-cam.y)*S+cam.fy*H]}
 
-const map=new maplibregl.Map({container:'map',style:SAT,center:ll(P.arn),zoom:3,bearing:0,pitch:0,attributionControl:{compact:true},maxPitch:0,pitchWithRotate:false,dragRotate:false,fadeDuration:100,pixelRatio:Math.min(window.devicePixelRatio||1,innerWidth>1600?1.25:1.75),maxTileCacheSize:400});
-map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
-if(map.dragRotate)map.dragRotate.disable();if(map.touchZoomRotate&&map.touchZoomRotate.disableRotation)map.touchZoomRotate.disableRotation();if(map.touchPitch)map.touchPitch.disable();
+let LAND=null,BORD=null,LAND10=null;
+function polysFrom(geo){const out=[];const add=rings=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;const rr=rings.map(r=>r.map(([lon,lat])=>{a=Math.min(a,lon);b=Math.max(b,lon);c=Math.min(c,lat);d=Math.max(d,lat);return[mx(lon),my(lat)]}));out.push({rr,bb:[a,b,c,d]})};
+ (geo.features||[geo]).forEach(f=>{const g=f.geometry||f;if(g.type==='Polygon')add(g.coordinates);else if(g.type==='MultiPolygon')g.coordinates.forEach(add)});return out}
+function linesFrom(geo){const g=geo.geometry||geo;const ls=g.type==='MultiLineString'?g.coordinates:[g.coordinates];return ls.map(l=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;const pts=l.map(([lon,lat])=>{a=Math.min(a,lon);b=Math.max(b,lon);c=Math.min(c,lat);d=Math.max(d,lat);return[mx(lon),my(lat)]});return{pts,bb:[a,b,c,d]}})}
+function viewBB(){const S=256*Math.pow(2,cam.z);const x0=cam.x-cam.fx*W/S,x1=cam.x+(1-cam.fx)*W/S,y0=cam.y-cam.fy*H/S,y1=cam.y+(1-cam.fy)*H/S;const lon=x=>x*360-180,lat=y=>Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI;return[lon(x0)-1,lon(x1)+1,lat(y1)-1,lat(y0)+1]}
+const inBB=(bb,v)=>!(bb[1]<v[0]||bb[0]>v[1]||bb[3]<v[2]||bb[2]>v[3]);
 
-let trailFC={type:'FeatureCollection',features:[]};
-let liveFC={type:'FeatureCollection',features:[]};
-let liveMode='bus';
-function addOverlay(){
- if(!map.getSource('trail'))map.addSource('trail',{type:'geojson',data:trailFC});
- if(!map.getSource('live'))map.addSource('live',{type:'geojson',data:liveFC});
- if(!map.getLayer('trail-case'))map.addLayer({id:'trail-case',type:'line',source:'trail',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'rgba(6,22,31,.55)','line-width':['+',['get','w'],4]}});
- Object.entries(MODES).forEach(([k,M])=>{const id='trail-'+k;if(map.getLayer(id))return;const paint={'line-color':M.line,'line-width':M.w};if(M.dash)paint['line-dasharray']=M.dash;map.addLayer({id,type:'line',source:'trail',filter:['==',['get','m'],k],layout:{'line-cap':M.dash?'butt':'round','line-join':'round'},paint})});
- if(!map.getLayer('live-case'))map.addLayer({id:'live-case',type:'line',source:'live',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'rgba(6,22,31,.55)','line-width':9}});
- Object.entries(MODES).forEach(([k,M])=>{const id='live-'+k;if(map.getLayer(id))return;const paint={'line-color':M.line,'line-width':M.w+1};if(M.dash)paint['line-dasharray']=M.dash;map.addLayer({id,type:'line',source:'live',filter:['==',['get','m'],k],layout:{'line-cap':M.dash?'butt':'round','line-join':'round'},paint})});
-}
-let ready=false;const whenReady=[];
-map.on('load',()=>{addOverlay();ready=true;whenReady.splice(0).forEach(f=>f())});
-map.on('style.load',()=>{if(ready){addOverlay();map.getSource('trail').setData(trailFC);map.getSource('live').setData(liveFC)}});
-$('layers').onclick=()=>{isSat=!isSat;map.setStyle(isSat?SAT:VECT);$('layers').textContent=isSat?'Karta':'Satellit'};
+function drawLand(){const polys=(cam.z>=7&&LAND10)?LAND10:LAND;if(!polys)return;const v=viewBB(),S=256*Math.pow(2,cam.z),ox=cam.fx*W-cam.x*S,oy=cam.fy*H-cam.y*S;
+ const step=cam.z<4?3:cam.z<6?2:1;
+ ctx.beginPath();for(const p of polys){if(!inBB(p.bb,v))continue;for(const r of p.rr){const n=r.length;if(n<4)continue;ctx.moveTo(r[0][0]*S+ox,r[0][1]*S+oy);for(let i=step;i<n;i+=step)ctx.lineTo(r[i][0]*S+ox,r[i][1]*S+oy);ctx.closePath()}}
+ ctx.save();ctx.translate(0,4);ctx.fillStyle='rgba(2,10,16,.45)';ctx.fill('evenodd');ctx.restore();
+ ctx.fillStyle=LANDGRAD||'#E2D4B6';ctx.fill('evenodd');ctx.strokeStyle='rgba(255,248,232,.85)';ctx.lineWidth=1.2;ctx.stroke();
+ if(BORD&&cam.z<8){ctx.beginPath();for(const l of BORD){if(!inBB(l.bb,v))continue;const pts=l.pts;ctx.moveTo(pts[0][0]*S+ox,pts[0][1]*S+oy);for(let i=1;i<pts.length;i+=step)ctx.lineTo(pts[i][0]*S+ox,pts[i][1]*S+oy)}ctx.strokeStyle='rgba(120,100,70,.35)';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([])}}
+let LANDGRAD=null;
+function drawGrid(){ctx.strokeStyle='rgba(191,216,213,.07)';ctx.lineWidth=1;const v=viewBB();const st=cam.z<4?20:cam.z<6?10:cam.z<8?5:1;ctx.beginPath();for(let lon=Math.ceil(v[0]/st)*st;lon<=v[1];lon+=st){const a=toPx(80,lon),b=toPx(-80,lon);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}for(let lat=Math.ceil(v[2]/st)*st;lat<=v[3];lat+=st){const a=toPx(lat,v[0]),b=toPx(lat,v[1]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}ctx.stroke()}
+function drawLabels(){ctx.textAlign='center';for(const [t,lat,lon,zmin] of LABELS){if(cam.z<zmin-1||cam.z>zmin+4)continue;const a=Math.max(0,Math.min(1,1-Math.abs(cam.z-zmin-1)/3));const[x,y]=toPx(lat,lon);const sea=/havet|revet/.test(t);ctx.font=(sea?'italic 600 ':'600 ')+(sea?15:18)+"px 'Oswald',Tahoma,sans-serif";ctx.fillStyle=sea?`rgba(143,211,255,${.55*a})`:`rgba(90,70,45,${.55*a})`;ctx.fillText(sea?t:t.split('').join(' '),x,y)}}
+function drawLine(pts,M,upto){if(pts.length<2)return;ctx.beginPath();let p=toPx(pts[0][0],pts[0][1]);ctx.moveTo(p[0],p[1]);for(let i=1;i<pts.length;i++){p=toPx(pts[i][0],pts[i][1]);ctx.lineTo(p[0],p[1])}
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='rgba(6,22,31,.55)';ctx.lineWidth=M.w+5;ctx.setLineDash([]);ctx.stroke();ctx.strokeStyle=M.line;ctx.lineWidth=M.w+1;ctx.setLineDash(M.dash?M.dash.map(d=>d*(M.w+1)*2.2):[]);ctx.stroke();ctx.setLineDash([])}
+function drawPins(){for(let i=0;i<STOPS.length;i++){const s=STOPS[i];if(s.home||i>pinUpto)continue;const[x,y]=toPx(s.ll[0],s.ll[1]);if(x<-50||y<-50||x>W+50||y>H+50)continue;const now=i===pinUpto;
+ if(now){const t=(performance.now()%1600)/1600;ctx.beginPath();ctx.arc(x,y,9+t*18,0,7);ctx.fillStyle=`rgba(60,207,192,${.45*(1-t)})`;ctx.fill();dirty=true}
+ ctx.beginPath();ctx.arc(x,y,now?9:6,0,7);ctx.fillStyle=now?'#3CCFC0':'#FF7A50';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#F4EEE2';ctx.stroke();
+ if(now||cam.z>5.5){ctx.font="700 13px 'DM Sans',Arial";const w=ctx.measureText(s.name).width;ctx.fillStyle='rgba(11,42,58,.9)';const bx=x+14,by=y-12;ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,w+16,24,8):ctx.rect(bx,by,w+16,24);ctx.fill();ctx.fillStyle='#F4EEE2';ctx.textAlign='left';ctx.fillText(s.name,bx+8,by+16.5)}}}
+function drawVeh(){if(!VEH)return;const M=MODES[VEH.m];const[x,y]=toPx(VEH.pos[0],VEH.pos[1]);ctx.beginPath();ctx.arc(x,y+3,23,0,7);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill();ctx.beginPath();ctx.arc(x,y,23,0,7);ctx.fillStyle=M.c;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#F4EEE2';ctx.stroke();
+ ctx.save();ctx.translate(x,y);if(M.ic==='plane')ctx.rotate(VEH.ang||0);ctx.translate(-13,-13);ctx.scale(26/24,26/24);ctx.fillStyle='#0E2A38';ICONP[M.ic].forEach(p=>ctx.fill(p));ctx.restore()}
+let TRAILS=[],LIVE=null,VEH=null,pinUpto=0;
+function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(!LANDGRAD){LANDGRAD='#E2D4B6'}
+ drawGrid();drawLand();drawLabels();for(const s of TRAILS)drawLine(segPts(s),MODES[s.m]);if(LIVE)drawLine(LIVE.pts,MODES[LIVE.m]);drawPins();drawVeh()}
+function loop(){if(dirty){dirty=false;draw()}requestAnimationFrame(loop)}
 
-function setTrailUpTo(k){trailFC={type:'FeatureCollection',features:[]};for(let i=1;i<=k;i++)(LEGS[i]||[]).forEach(s=>trailFC.features.push({type:'Feature',properties:{m:s.m,w:MODES[s.m].w},geometry:{type:'LineString',coordinates:segPts(s).map(ll)}}));const src=map.getSource('trail');if(src)src.setData(trailFC)}
-function pushTrail(s){trailFC.features.push({type:'Feature',properties:{m:s.m,w:MODES[s.m].w},geometry:{type:'LineString',coordinates:segPts(s).map(ll)}});const src=map.getSource('trail');if(src)src.setData(trailFC)}
-function setLive(m,coords){liveFC={type:'FeatureCollection',features:coords&&coords.length>1?[{type:'Feature',properties:{m},geometry:{type:'LineString',coordinates:coords}}]:[]};const src=map.getSource('live');if(src)src.setData(liveFC)}
-
-// pins
-let pinMarkers=[];
-function drawPins(upto){pinMarkers.forEach(m=>m.remove());pinMarkers=[];STOPS.forEach((s,i)=>{if(i>upto||s.home)return;const now=i===upto;const el=document.createElement('div');el.className='pinw'+(now?' now':'');el.innerHTML=`<span class="pin${now?' now':''}"></span><span class="plab"></span>`;el.querySelector('.plab').textContent=s.name;el.title=s.name;el.onclick=e=>{e.stopPropagation();jump(i)};pinMarkers.push(new maplibregl.Marker({element:el,anchor:'left',offset:[-8,0]}).setLngLat(ll(s.ll)).addTo(map))})}
-
-// vehicle
-let veh=null;
-function makeVeh(m){const M=MODES[m];const el=document.createElement('div');el.className='veh';el.style.setProperty('--c',M.c);el.innerHTML=svgIc(M.ic);return new maplibregl.Marker({element:el,rotationAlignment:M.ic==='plane'?'map':'viewport',pitchAlignment:'viewport'})}
-function killVeh(){if(veh){veh.remove();veh=null}}
+// camera moves (van Wijk smooth zoom)
+let camAnim=null;
+function animateCam(target,dur){return new Promise(res=>{const a={...cam};const w0=W/(256*Math.pow(2,a.z)),w1=W/(256*Math.pow(2,target.z));const I=d3i([a.x,a.y,w0],[target.x,target.y,w1]);const d=dur||Math.max(1400,Math.min(4200,I.duration*1.1));const t0=performance.now();const tok=Symbol();camAnim=tok;
+ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+ const st=now=>{if(camAnim!==tok)return res();const k=Math.min(1,(now-t0)/T(d)),e=ease(k),v=I(e);cam.x=v[0];cam.y=v[1];cam.z=Math.log2(W/(256*v[2]));cam.fx=a.fx+(target.fx-a.fx)*e;cam.fy=a.fy+(target.fy-a.fy)*e;dirty=true;if(k<1)requestAnimationFrame(st);else res()};requestAnimationFrame(st)})}
+// d3.interpolateZoom port (rho=1.4)
+function d3i(p0,p1){const rho=1.4,rho2=rho*rho,rho4=rho2*rho2,ux0=p0[0],uy0=p0[1],w0=p0[2],ux1=p1[0],uy1=p1[1],w1=p1[2],dx=ux1-ux0,dy=uy1-uy0,d2=dx*dx+dy*dy;let i,S;
+ const cosh=x=>((x=Math.exp(x))+1/x)/2,sinh=x=>((x=Math.exp(x))-1/x)/2,tanh=x=>((x=Math.exp(2*x))-1)/(x+1);
+ if(d2<1e-12){S=Math.log(w1/w0)/rho;i=t=>[ux0+t*dx,uy0+t*dy,w0*Math.exp(rho*t*S)]}else{const d1=Math.sqrt(d2),b0=(w1*w1-w0*w0+rho4*d2)/(2*w0*rho2*d1),b1=(w1*w1-w0*w0-rho4*d2)/(2*w1*rho2*d1),r0=Math.log(Math.sqrt(b0*b0+1)-b0),r1=Math.log(Math.sqrt(b1*b1+1)-b1);S=(r1-r0)/rho;i=t=>{const s=t*S,coshr0=cosh(r0),u=w0/(rho2*d1)*(coshr0*tanh(rho*s+r0)-sinh(r0));return[ux0+u*dx,uy0+u*dy,w0*coshr0/cosh(rho*s+r0)]}}
+ i.duration=S*1000*rho/Math.SQRT2;return i}
+function camFor(ptsLatLon,maxZ){const f=focus();let x0=1,x1=0,y0=1,y1=0;ptsLatLon.forEach(([lat,lon])=>{const x=mx(lon),y=my(lat);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+ const aw=Math.max(100,W-f.l-f.r-80),ah=Math.max(100,H-f.t-f.b-60);const z=Math.min(maxZ||9,Math.log2(Math.min(aw/((x1-x0)*256||1e-9),ah/((y1-y0)*256||1e-9))));
+ return{x:(x0+x1)/2,y:(y0+y1)/2,z,fx:(f.l+(W-f.l-f.r)/2)/W,fy:(f.t+(H-f.t-f.b)/2)/H}}
+function regionPts(i){const s=STOPS[i],r=REG[i]||.8;if(s.home)return STOPS.slice(2,15).map(s=>s.ll);return[[s.ll[0]-r,s.ll[1]-r*1.2],[s.ll[0]+r,s.ll[1]+r*1.2]]}
 
 // leg panel
 function showLeg(i,j){const s=LEGS[i][j],M=MODES[s.m];$('lIc').style.background=M.c;$('lIc').innerHTML=svgIc(M.ic);$('lKind').textContent=M.name+(LEGS[i].length>1?` · del ${j+1} av ${LEGS[i].length}`:'');$('lTitle').textContent=s.t;
  $('lFacts').innerHTML='';[['Restid',s.d],['Pris',s.pr]].forEach(([k,v])=>{if(!v)return;const d=document.createElement('div');d.className='fact';const b=document.createElement('b');b.textContent=k;d.appendChild(b);d.appendChild(document.createTextNode(v));$('lFacts').appendChild(d)});
  if(s.how){$('lHow').style.display='';$('lHow').innerHTML=s.how}else $('lHow').style.display='none';
- $('lSteps').innerHTML=LEGS[i].length>1?LEGS[i].map((_,k)=>`<i class="${k<j?'done':k===j?'on':''}"></i>`).join(''):'';
- $('leg').classList.add('show')}
+ $('lSteps').innerHTML=LEGS[i].length>1?LEGS[i].map((_,k)=>`<i class="${k<j?'done':k===j?'on':''}"></i>`).join(''):'';$('leg').classList.add('show')}
 function hideLeg(){$('leg').classList.remove('show')}
-
-// stop card
-function showCard(i){const s=STOPS[i];const img=$('cImg'),fig=img.parentNode;
- const hasScene=MEDIA[i]&&(MEDIA[i].v||(MEDIA[i].g&&MEDIA[i].g.length));if(s.photo&&!hasScene){fig.style.display='';img.onerror=()=>{fig.style.display='none'};img.src=fp(s.photo[0]);img.alt=s.name;$('cCred').href=fpage(s.photo[0]);$('cCred').textContent=(s.photo[1]?'Foto: '+s.photo[1]+' · ':'')+'Wikimedia Commons';img.style.animation='none';void img.offsetWidth;img.style.animation=''}else fig.style.display='none';
- $('cEye').textContent=s.eye;$('cHand').textContent=s.hand;$('cTitle').textContent=s.name;$('cLead').textContent=s.lead;
+function showCard(i){const s=STOPS[i];$('cImg').parentNode.style.display='none';$('cEye').textContent=s.eye;$('cHand').textContent=s.hand;$('cTitle').textContent=s.name;$('cLead').textContent=s.lead;
  $('cMust').innerHTML='';s.must.forEach(m=>{const li=document.createElement('li');li.textContent=m;$('cMust').appendChild(li)});
- const leg=LEGS[i];if(leg){$('cRoute').style.display='';$('cRoute').textContent='Hit: '+leg.map(x=>MODES[x.m].name+' '+x.d.replace(/^ca /,'')).join(' → ')}else $('cRoute').style.display='none';
- $('card').classList.add('show')}
+ const leg=LEGS[i];if(leg){$('cRoute').style.display='';$('cRoute').textContent='Hit: '+leg.map(x=>MODES[x.m].name+' '+x.d.replace(/^ca /,'')).join(' → ')}else $('cRoute').style.display='none';$('card').classList.add('show')}
 function hideCard(){$('card').classList.remove('show')}
 
-// dots
+// full-screen photo scene
+let cycleT=null,imgs=[],sceneK=0;
+function preload(i){(MEDIA[i]&&MEDIA[i].g||[]).forEach(x=>{const im=new Image();im.src=fp(x[0])})}
+function showPhoto(i,k){const g=MEDIA[i].g;k=((k%g.length)+g.length)%g.length;imgs.forEach((im,j)=>{im.classList.toggle('on',j===k);if(j===k){im.style.animation='none';void im.offsetWidth;im.style.animation=''}});
+ const x=g[k];$('sCap').textContent=x[2];$('sCred').innerHTML='';const a=document.createElement('a');a.href=fpage(x[0]);a.target='_blank';a.rel='noopener';a.textContent=(x[1]?'Foto: '+x[1]+' · ':'')+'Wikimedia Commons';$('sCred').appendChild(a);
+ [...$('thumbs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==String(k)));sceneK=k}
+function showScene(i){const g=(MEDIA[i]&&MEDIA[i].g)||[];if(!g.length)return;clearInterval(cycleT);imgs.forEach(im=>im.remove());imgs=[];$('thumbs').innerHTML='';
+ g.forEach((x,k)=>{const im=document.createElement('img');im.className='ph';im.alt=x[2];im.src=fp(x[0]);im.onerror=()=>{im.remove()};$('stage').insertBefore(im,$('sCap'));imgs.push(im);
+  const b=document.createElement('button');b.type='button';b.dataset.k=String(k);b.setAttribute('aria-label',x[2]);b.innerHTML='<img alt=""><span></span>';b.querySelector('img').src=fp(x[0],400);b.querySelector('span').textContent=x[2];b.onclick=()=>{extraHold=true;showPhoto(i,k);restartCycle(i)};$('thumbs').appendChild(b)});
+ showPhoto(i,0);restartCycle(i);$('scene').classList.add('show');document.body.classList.add('at')}
+function restartCycle(i){clearInterval(cycleT);cycleT=setInterval(()=>showPhoto(i,sceneK+1),T(6000))}
+function hideScene(){$('scene').classList.remove('show');document.body.classList.remove('at');clearInterval(cycleT)}
+
+// dots + legend
 STOPS.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',(i+1)+'. '+s.name);b.title=s.name;b.onclick=()=>jump(i);$('dots').appendChild(b)});
 function updDots(k){[...$('dots').children].forEach((b,i)=>{b.classList.toggle('on',i===k);b.classList.toggle('done',i<k)});const on=$('dots').children[k];if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'})}
 ['plane','bus','boat','sail','car','small'].forEach(k=>{const d=document.createElement('span');d.innerHTML=`<i style="background:${MODES[k].c}"></i>`;d.appendChild(document.createTextNode(MODES[k].name));$('legend').appendChild(d)});
 
-// camera
-let cur=0,playing=false,token=0,holdT=null;
+// playback
+let cur=0,playing=false,token=0,holdT=null,extraHold=false;
+let FOLLOW=SMALL;
+$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt');
+$('follow').onclick=()=>{FOLLOW=!FOLLOW;$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt')};
 const wait=ms=>new Promise(r=>{holdT=setTimeout(r,ms)});
-
-// ---- arrival scene ----
-let ytReady=false,player=null,cycleT=null,sceneIdx=-1,muted=true,imgs=[];
-window.onYouTubeIframeAPIReady=()=>{ytReady=true};
-function loadYT(){if(document.getElementById('ytapi'))return;const s=document.createElement('script');s.id='ytapi';s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)}
-function stopVideo(){if(player){try{player.destroy()}catch(e){}player=null}const st=$('stage');if(!$('yt')){const d=document.createElement('div');d.id='yt';st.insertBefore(d,st.firstChild)}}
-function clearPhotos(){clearInterval(cycleT);imgs.forEach(im=>im.remove());imgs=[]}
-function showPhoto(i,k){const g=MEDIA[i].g||[];if(!g.length)return;k=((k%g.length)+g.length)%g.length;
- if(!imgs.length){g.forEach(x=>{const im=document.createElement('img');im.className='ph';im.alt=x[2];im.loading='lazy';im.src=fp(x[0],1600);im.onerror=()=>{im.dataset.bad='1'};$('stage').insertBefore(im,$('sCap'));imgs.push(im)})}
- imgs.forEach((im,j)=>im.classList.toggle('on',j===k));const x=g[k];$('sCap').textContent=x[2];$('sCap').style.display='';
- $('sCred').innerHTML='';const a=document.createElement('a');a.href=fpage(x[0]);a.target='_blank';a.rel='noopener';a.textContent=(x[1]?'Foto: '+x[1]+' · ':'')+'Wikimedia Commons';$('sCred').appendChild(a);
- $('sound').style.display='none';[...$('thumbs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==String(k)));sceneIdx=k}
-function photoMode(i,k=0){stopVideo();$('yt').style.display='none';showPhoto(i,k);clearInterval(cycleT);cycleT=setInterval(()=>showPhoto(i,sceneIdx+1),T(4800))}
-function videoMode(i){const v=MEDIA[i].v;if(!v||!ytReady||!window.YT||!YT.Player){photoMode(i);return}
- clearInterval(cycleT);imgs.forEach(im=>im.classList.remove('on'));stopVideo();$('yt').style.display='';$('sCap').style.display='none';
- $('sCred').innerHTML='';const a=document.createElement('a');a.href='https://www.youtube.com/watch?v='+v[0];a.target='_blank';a.rel='noopener';a.textContent='Video på YouTube';$('sCred').appendChild(a);
- $('sound').style.display='';$('sound').textContent=muted?'Ljud på':'Ljud av';[...$('thumbs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==='v'));
- player=new YT.Player('yt',{videoId:v[0],playerVars:{autoplay:1,mute:1,controls:0,start:v[1]||0,playsinline:1,rel:0,modestbranding:1,loop:1,playlist:v[0],iv_load_policy:3,disablekb:1},
-  events:{onReady:e=>{try{if(!muted)e.target.unMute();e.target.playVideo()}catch(_){}},onError:()=>photoMode(i)}})}
-function showScene(i){const M=MEDIA[i]||{};if(!M.v&&!(M.g&&M.g.length))return;clearPhotos();
- $('thumbs').innerHTML='';if(M.v){const b=document.createElement('button');b.type='button';b.className='vid';b.dataset.k='v';b.textContent='▶ Video';b.onclick=()=>{holdMore();videoMode(i)};$('thumbs').appendChild(b)}
- (M.g||[]).forEach((x,k)=>{const b=document.createElement('button');b.type='button';b.dataset.k=String(k);b.setAttribute('aria-label',x[2]);b.innerHTML=`<img alt="" loading="lazy"><span></span>`;b.querySelector('img').src=fp(x[0],400);b.querySelector('span').textContent=x[2];b.onclick=()=>{holdMore();clearInterval(cycleT);stopVideo();$('yt').style.display='none';showPhoto(i,k)};$('thumbs').appendChild(b)});
- $('scene').classList.add('show');document.body.classList.add('at');
- if(M.v&&ytReady)videoMode(i);else photoMode(i)}
-function hideScene(){$('scene').classList.remove('show');document.body.classList.remove('at');clearInterval(cycleT);setTimeout(()=>{if(!$('scene').classList.contains('show')){stopVideo();clearPhotos()}},700)}
-$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'Ljud på':'Ljud av';if(player){try{muted?player.mute():player.unMute()}catch(e){}}};
-let extraHold=false;function holdMore(){extraHold=true}
-const holdMs=i=>T(MEDIA[i]&&MEDIA[i].v?32000:14000);
-async function holdAt(i,tk){extraHold=false;await wait(holdMs(i));while(tk===token&&playing&&extraHold){extraHold=false;await wait(T(12000))}}
-
-const pad=()=>{const lh=$('leg').offsetHeight||160;return innerWidth<700?{top:lh+80,bottom:110,left:40,right:40}:{top:110,bottom:110,left:460,right:100}};
-function camBounds(pts,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));const d=T(2000);map.fitBounds(b,{padding:pad(),maxZoom:10.5,duration:d,pitch:0,bearing:0,essential:true});setTimeout(res,d+120)})}
-function camStop(s,tk){return new Promise(res=>{if(tk!==token)return res();const d=T(s.home?3000:2800);const mobile=innerWidth<700;
- map.flyTo({center:ll(s.ll),zoom:s.z-(s.home?0:1)-(mobile?.5:0),pitch:0,bearing:0,duration:d,essential:true,padding:mobile?{top:60,bottom:Math.round(innerHeight*.3),left:0,right:0}:{top:0,bottom:0,left:440,right:0}});
- setTimeout(()=>{res()},d+80)})}
-
-const SMALL=matchMedia('(max-width: 700px)').matches;
-let FOLLOW=!rm&&SMALL,userMoved=false;
-$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt');$('follow').setAttribute('aria-pressed',String(FOLLOW));
-$('follow').onclick=()=>{FOLLOW=!FOLLOW;$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt');$('follow').setAttribute('aria-pressed',String(FOLLOW))};
-function followZoom(pts){const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));let z=6;try{const c=map.cameraForBounds(b,{padding:pad()});if(c&&isFinite(c.zoom))z=c.zoom}catch(e){}return Math.min(9.5,z+(SMALL?0.8:0.3))}
-const angDiff=(a,b)=>((b-a+540)%360)-180;
-const lookPad=()=>{const lh=$('leg').offsetHeight||150;return innerWidth<700?{top:lh+70,bottom:90,left:0,right:0}:{top:0,bottom:0,left:440,right:0}};
-const zProfile=(zb,k)=>zb;
-const pProfile=k=>42;
-function camStart(s,pts,tk){return new Promise(res=>{if(tk!==token)return res();const zb=followZoom(pts),j=Math.min(10,pts.length-1),br=bearing(pts[0],pts[j]);const d=T(2800);
- map.easeTo({center:ll(pts[0]),zoom:zb,pitch:0,bearing:0,duration:d,essential:true,padding:lookPad(),easing:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2});setTimeout(()=>res({zb,br}),d+60)})}
-function animSeg(s,tk){return new Promise(async res=>{if(tk!==token)return res();const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;
- const follow=FOLLOW&&!userMoved;let cam=null;
- if(follow)cam=await camStart(s,pts,tk);else{await camBounds(pts,tk);await new Promise(r=>setTimeout(r,T(400)))}
- if(tk!==token)return res();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function trailsUpTo(k){TRAILS=[];for(let i=1;i<=k;i++)(LEGS[i]||[]).forEach(s=>TRAILS.push(s));dirty=true}
+function animSeg(s,tk){return new Promise(async res=>{const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;
+ const fz=camFor(pts,9);const follow=FOLLOW;
+ if(follow){const z=Math.min(9,fz.z+.8);const f=focus();await animateCam({x:mx(pts[0][1]),y:my(pts[0][0]),z,fx:(f.l+(W-f.l-f.r)/2)/W,fy:(f.t+(H-f.t-f.b)/2)/H})}else await animateCam(fz);
+ if(tk!==token)return res();await sleep(T(400));
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const raw=s.m==='plane'?clamp(9000+total*80,9000,16000):s.m==='small'?7000:(s.m==='boat'||s.m==='ferry'||s.m==='sail')?clamp(6000+total*3000,6000,9000):clamp(7000+total*600,7000,12000);
- const dur=T(raw);
- killVeh();veh=makeVeh(s.m).setLngLat(ll(pts[0])).addTo(map);
- const t0=performance.now();let idx=0,camBr=cam?cam.br:0,lastLive=0;
- const step=now=>{if(tk!==token){setLive(s.m,null);return res()}const k=Math.min(1,(now-t0)/dur),e=k<.12?(k/.12)*(k/.12)*.06:k>.88?1-((1-k)/.12)*((1-k)/.12)*.06:.06+(k-.12)/.76*.88,target=e*total;
+ const dur=T(raw),t0=performance.now();let idx=0;VEH={m:s.m,pos:pts[0],ang:0};LIVE={m:s.m,pts:[pts[0]]};
+ const zf=follow?cam.z:0;
+ const step=now=>{if(tk!==token){LIVE=null;VEH=null;dirty=true;return res()}const k=Math.min(1,(now-t0)/dur);
+  const e=k<.12?(k/.12)*(k/.12)*.06:k>.88?1-((1-k)/.12)*((1-k)/.12)*.06:.06+(k-.12)/.76*.88,target=e*total;
   while(idx<cl.length-2&&cl[idx+1]<target)idx++;const a=pts[idx],b=pts[idx+1]||a,sl=(cl[idx+1]-cl[idx])||1,f=Math.min(1,(target-cl[idx])/sl),pos=lerp(a,b,f);
-  veh.setLngLat(ll(pos));const look=pts[Math.min(pts.length-1,idx+14)],br=bearing(pos,look);if(MODES[s.m].ic==='plane'&&veh.setRotation)veh.setRotation(bearing(a,b));
-  if(now-lastLive>80){lastLive=now;setLive(s.m,pts.slice(0,idx+1).concat([pos]).map(ll))}
-  if(cam&&!userMoved){if(isFinite(br))camBr+=angDiff(camBr,br)*.015;map.jumpTo({center:ll(pos),bearing:0,pitch:0,zoom:cam.zb,padding:lookPad()})}
-  if(k<1)requestAnimationFrame(step);else{setLive(s.m,null);pushTrail(s);res()}};
+  VEH.pos=pos;const pa=toPx(a[0],a[1]),pb=toPx(b[0],b[1]);if(pb[0]!==pa[0]||pb[1]!==pa[1])VEH.ang=Math.atan2(pb[1]-pa[1],pb[0]-pa[0])+Math.PI/2;
+  LIVE.pts=pts.slice(0,idx+1);LIVE.pts.push(pos);
+  if(follow){cam.x+=(mx(pos[1])-cam.x)*.12;cam.y+=(my(pos[0])-cam.y)*.12}
+  dirty=true;if(k<1)requestAnimationFrame(step);else{LIVE=null;TRAILS.push(s);res()}};
  requestAnimationFrame(step)})}
-function camOverview(segs,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();segs.forEach(s=>segPts(s).forEach(p=>b.extend(ll(p))));const d=T(1800);map.fitBounds(b,{padding:pad(),maxZoom:9.5,duration:d,pitch:25,bearing:0,essential:true});setTimeout(res,d+100)})}
 
-async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();hideScene();updDots(i);drawPins(i-1);setTrailUpTo(i-1);setLive('bus',null);
+async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();hideScene();updDots(i);pinUpto=i-1;trailsUpTo(i-1);preload(i);
  const legs=LEGS[i];
- userMoved=false;
- for(let j=0;j<legs.length;j++){if(tk!==token)return;const s=legs[j];showLeg(i,j);await animSeg(s,tk);if(tk!==token)return;await new Promise(r=>setTimeout(r,T(s.how?2500:1200)))}
- if(tk!==token)return;
- if(tk!==token)return;killVeh();hideLeg();
- const st=STOPS[i];await camStop(st,tk);if(tk!==token)return;drawPins(i);showCard(i);setTimeout(()=>{if(tk===token)showScene(i)},T(1400));
- if(st.home){setTimeout(()=>{if(tk!==token)return;const b=new maplibregl.LngLatBounds();STOPS.slice(2,15).forEach(s=>b.extend(ll(s.ll)));map.fitBounds(b,{padding:pad(),duration:T(3500),pitch:0,bearing:0})},T(5000));setPlaying(false);return}
- if(playing){await holdAt(i,tk);if(tk===token&&playing)playLeg(cur+1)}}
-
-function jump(i){const tk=++token;cur=i;clearTimeout(holdT);killVeh();hideLeg();hideCard();hideScene();updDots(i);setTrailUpTo(i);setLive('bus',null);drawPins(i);
- camStop(STOPS[i],tk).then(async()=>{if(tk!==token)return;showCard(i);showScene(i);if(playing&&!STOPS[i].home){await holdAt(i,tk);if(tk===token&&playing)playLeg(cur+1)}})}
-
+ for(let j=0;j<legs.length;j++){if(tk!==token)return;showLeg(i,j);await animSeg(legs[j],tk);if(tk!==token)return;await sleep(T(legs[j].how?2500:1200))}
+ if(tk!==token)return;VEH=null;hideLeg();dirty=true;await arrive(i,tk)}
+async function arrive(i,tk){showCard(i);await animateCam(camFor(regionPts(i),STOPS[i].home?6:9),T(3200));if(tk!==token)return;pinUpto=i;dirty=true;
+ if(STOPS[i].home){await sleep(T(1500));if(tk===token)showScene(i);setPlaying(false);return}
+ await sleep(T(1600));if(tk!==token)return;showScene(i);
+ if(playing){extraHold=false;await wait(T(26000));while(tk===token&&playing&&extraHold){extraHold=false;await wait(T(12000))}if(tk===token&&playing)playLeg(cur+1)}}
+function jump(i){const tk=++token;cur=i;clearTimeout(holdT);VEH=null;LIVE=null;hideLeg();hideCard();hideScene();updDots(i);trailsUpTo(i);pinUpto=i-1;preload(i);arrive(i,tk)}
 function setPlaying(p){playing=p;$('play').setAttribute('aria-label',p?'Pausa':'Spela');$('playIc').innerHTML=p?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 5v14l12-7z"/>'}
 $('play').onclick=()=>{if(playing){setPlaying(false);clearTimeout(holdT)}else{setPlaying(true);if(STOPS[cur].home)jump(0);else if($('card').classList.contains('show'))playLeg(cur+1)}};
 $('next').onclick=()=>{if(cur<STOPS.length-1)playLeg(cur+1)};
 $('prev').onclick=()=>{if(cur>0)jump(cur-1)};
-const SPEEDS=[[1,'lugnt'],[.65,'snabbt'],[1.5,'långsamt']];let si=0;
+const SPEEDS=[[1,'lugnt'],[1.5,'långsamt'],[.65,'snabbt']];let si=0;
 $('speed').onclick=()=>{si=(si+1)%SPEEDS.length;SPEED=SPEEDS[si][0];$('speed').textContent='Tempo: '+SPEEDS[si][1]};
 addEventListener('keydown',e=>{if(!$('intro').classList.contains('hide'))return;if(e.key==='ArrowRight'){e.preventDefault();$('next').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click()}else if(e.key===' '){e.preventDefault();$('play').click()}});
-map.on('dragstart',()=>{userMoved=true;if(playing){setPlaying(false);clearTimeout(holdT)}});
+addEventListener('resize',()=>{resize()});
 
-$('start').onclick=()=>{loadYT();$('intro').classList.add('hide');setPlaying(true);const go=()=>jump(0);ready?go():whenReady.push(go)};
+// data
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
+const TJ='https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/';
+let ready=false;const whenReady=[];
+(async()=>{try{const [land,world]=await Promise.all([getJSON(TJ+'land-50m.json'),getJSON(TJ+'countries-50m.json')]);LAND=polysFrom(topojson.feature(land,land.objects.land));BORD=linesFrom(topojson.mesh(world,world.objects.countries,(a,b)=>a!==b));dirty=true}catch(e){console.warn('map data',e)}
+ ready=true;whenReady.splice(0).forEach(f=>f());
+ try{const l10=await getJSON(TJ+'land-10m.json');LAND10=polysFrom(topojson.feature(l10,l10.objects.land));dirty=true}catch(e){}})();
+resize();requestAnimationFrame(loop);
+$('start').onclick=()=>{$('intro').classList.add('hide');setPlaying(true);const go=()=>jump(0);ready?go():whenReady.push(go)};
 updDots(0);
+
 }
 </script>
 </body>
