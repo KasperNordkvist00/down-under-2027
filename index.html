@@ -159,7 +159,7 @@ body.at .card p.lead{display:none}
 <span class="brand">Down Under 2027</span>
 <span class="sp"></span>
 <a class="pill" href="plan.html">Hela planen</a>
-<button class="pill" id="follow" type="button" aria-pressed="true">Kamera: följ</button>
+<button class="pill" id="follow" type="button" aria-pressed="false">Kamera: översikt</button>
 <button class="pill" id="layers" type="button">Karta</button>
 </div>
 
@@ -431,9 +431,11 @@ function camStop(s,tk){return new Promise(res=>{if(tk!==token)return res();const
  map.flyTo({center:ll(s.ll),zoom:s.z-(s.home?0:1)-(mobile?.5:0),pitch:0,bearing:0,duration:d,essential:true,padding:mobile?{top:60,bottom:Math.round(innerHeight*.3),left:0,right:0}:{top:0,bottom:0,left:440,right:0}});
  setTimeout(()=>{res()},d+80)})}
 
-let FOLLOW=!rm,userMoved=false;
+const SMALL=matchMedia('(max-width: 700px)').matches;
+let FOLLOW=!rm&&SMALL,userMoved=false;
+$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt');$('follow').setAttribute('aria-pressed',String(FOLLOW));
 $('follow').onclick=()=>{FOLLOW=!FOLLOW;$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt');$('follow').setAttribute('aria-pressed',String(FOLLOW))};
-function followZoom(pts){const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));let z=6;try{const c=map.cameraForBounds(b,{padding:pad()});if(c&&isFinite(c.zoom))z=c.zoom}catch(e){}return Math.min(9.5,z+0.8)}
+function followZoom(pts){const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));let z=6;try{const c=map.cameraForBounds(b,{padding:pad()});if(c&&isFinite(c.zoom))z=c.zoom}catch(e){}return Math.min(9.5,z+(SMALL?0.8:0.3))}
 const angDiff=(a,b)=>((b-a+540)%360)-180;
 const lookPad=()=>{const lh=$('leg').offsetHeight||150;return innerWidth<700?{top:lh+70,bottom:90,left:0,right:0}:{top:0,bottom:0,left:440,right:0}};
 const zProfile=(zb,k)=>zb;
