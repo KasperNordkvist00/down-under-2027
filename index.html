@@ -159,7 +159,7 @@ body.at .card p.lead{display:none}
 <span class="brand">Down Under 2027</span>
 <span class="sp"></span>
 <a class="pill" href="plan.html">Hela planen</a>
-<button class="pill" id="follow" type="button" aria-pressed="true">Kamera: följ</button>
+<button class="pill" id="follow" type="button" aria-pressed="false">Kamera: översikt</button>
 <button class="pill" id="layers" type="button">Karta</button>
 </div>
 
@@ -427,10 +427,10 @@ async function holdAt(i,tk){extraHold=false;await wait(holdMs(i));while(tk===tok
 const pad=()=>{const lh=$('leg').offsetHeight||160;return innerWidth<700?{top:lh+80,bottom:110,left:40,right:40}:{top:110,bottom:110,left:460,right:100}};
 function camBounds(pts,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));const d=T(2000);map.fitBounds(b,{padding:pad(),maxZoom:10.5,duration:d,pitch:20,bearing:0,essential:true});setTimeout(res,d+120)})}
 function camStop(s,tk){return new Promise(res=>{if(tk!==token)return res();const d=T(s.home?3000:2800);const mobile=innerWidth<700;
- map.flyTo({center:ll(s.ll),zoom:s.z-(s.home?0:2.4)-(mobile?.4:0),pitch:s.home?0:45,bearing:s.home?0:map.getBearing(),duration:d,curve:1.1,essential:true,padding:mobile?{top:60,bottom:Math.round(innerHeight*.3),left:0,right:0}:{top:0,bottom:0,left:440,right:0}});
- setTimeout(()=>{if(tk===token&&!s.home&&!rm)map.easeTo({bearing:map.getBearing()+25,duration:16000,easing:t=>t});res()},d+80)})}
+ map.flyTo({center:ll(s.ll),zoom:s.z-(s.home?0:1)-(mobile?.5:0),pitch:s.home?0:40,bearing:0,duration:d,essential:true,padding:mobile?{top:60,bottom:Math.round(innerHeight*.3),left:0,right:0}:{top:0,bottom:0,left:440,right:0}});
+ setTimeout(()=>{res()},d+80)})}
 
-let FOLLOW=!rm,userMoved=false;
+let FOLLOW=false,userMoved=false;
 $('follow').onclick=()=>{FOLLOW=!FOLLOW;$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt');$('follow').setAttribute('aria-pressed',String(FOLLOW))};
 function followZoom(pts){const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));let z=6;try{const c=map.cameraForBounds(b,{padding:pad()});if(c&&isFinite(c.zoom))z=c.zoom}catch(e){}return Math.min(8.8,z+0.35)}
 const angDiff=(a,b)=>((b-a+540)%360)-180;
