@@ -17,7 +17,7 @@ LAYOUT: karta i bakgrunden, sträck-kort uppe till vänster, stopp-kort nere til
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#06161F;color:var(--sand);font:16px/1.5 'DM Sans',Arial,sans-serif;overflow:hidden}
 h1,h2,h3{font-family:'Oswald',Tahoma,sans-serif;font-weight:600;margin:0;line-height:1.05;text-wrap:balance}
-#map{position:fixed;inset:0;display:block;background:radial-gradient(120% 90% at 50% 40%,#14506A 0,#0B3346 55%,#071F2C 100%)}
+#map{position:fixed;inset:0;display:block;background:#0A2230}
 
 /* top bar */
 .top{position:fixed;left:0;right:0;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:12px max(2vw,12px);background:linear-gradient(180deg,rgba(6,22,31,.8),rgba(6,22,31,0));pointer-events:none}
@@ -145,16 +145,21 @@ body.at .card p.lead{display:none}
 .speed{display:none}
 }
 @media(prefers-reduced-motion:reduce){.card figure img,.intro img,.pin.now{animation:none}}
+.attr{position:fixed;right:10px;bottom:4px;z-index:3;margin:0;font-size:10px;color:rgba(244,238,226,.7);text-shadow:0 1px 3px #000;pointer-events:none}
+.load{width:min(320px,80%);height:4px;border-radius:4px;background:rgba(244,238,226,.18);margin:14px auto 6px;overflow:hidden}.load i{display:block;height:100%;width:0;background:#3CCFC0;transition:width .3s}
+.loadtxt{font-size:12px;opacity:.75;margin:0 0 8px}
+.stage .ph{will-change:opacity,transform}
 </style>
 </head>
 <body>
-<canvas id="map" role="img" aria-label="Karta som visar resan"></canvas>
+<canvas id="map" role="img" aria-label="Satellitkarta som visar resan"></canvas>
+<p class="attr">Satellitbild © Esri, Maxar, Earthstar Geographics</p>
 
 <div class="top">
 <span class="brand">Down Under 2027</span>
 <span class="sp"></span>
 <a class="pill" href="plan.html">Hela planen</a>
-<button class="pill" id="follow" type="button" aria-pressed="false">Kamera: översikt</button>
+
 
 </div>
 
@@ -197,18 +202,20 @@ body.at .card p.lead{display:none}
 <h1>Down Under</h1>
 <p>Följ med från Arlanda via Phu Quoc och hela vägen längs Australiens östkust – med flyg, buss, båt, bil och segelbåt. Med restid och ungefärligt pris för varje sträcka.</p>
 <button class="start" id="start" type="button">Spela resan ▶</button><br>
+<div class="load"><i id="loadbar"></i></div><p class="loadtxt" id="loadtxt">Laddar satellitkartan …</p>
 <a class="alt" href="plan.html">eller läs hela planen</a>
 <div class="legend" id="legend"></div>
 <p class="fine">Tider och priser är ungefärliga, per person och i australiska dollar (AUD) om inget annat står. Kolla alltid vid bokning.</p>
 </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script>
 {
-const fp=(n,w=1600)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(n.replace(/ /g,'_'))+'?width='+w;
-const fpage=n=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(n.replace(/ /g,'_'));
 const $=id=>document.getElementById(id);
+const BUCKETS=[1280,1920,2560,3840];
+const bucket=w=>BUCKETS.find(b=>b>=w)||3840;
+const fp=(n,w=1920)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(n.replace(/ /g,'_'))+'?width='+w;
+const fpage=n=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(n.replace(/ /g,'_'));
 const ICON={
  plane:'<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
  bus:'<path d="M4 16c0 .9.4 1.7 1 2.2V20a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h8v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1.8c.6-.5 1-1.3 1-2.2V6c0-3.5-3.6-4-8-4S4 2.5 4 6zm3.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m9 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3M18 11H6V6h12z"/>',
@@ -292,94 +299,112 @@ const LEGS=[null,
  [{m:'car',t:'Hyrbil tillbaka till Sydney',p:[P.pok,[-33.40,151.25],P.sydfood],d:'ca 2,5 h',pr:'lämna bilen 22 feb'}],
  [{m:'plane',t:'Sydney → Arlanda',p:[P.syd_ap,P.sin,P.arn],arc:1,d:'ca 24–28 h, 1–2 byten',pr:'ca 6 000–10 000 kr enkel'}]
 ];
+const REG=[2.5,0.35,0.55,0.9,0.18,0.45,0.25,0.45,0.18,0.15,0.45,0.18,0.25,0.22,0.12,0,0];
+const LABELS=[['SVERIGE',62,16,2,5],['VIETNAM',14.5,107.5,2,6],['AUSTRALIEN',-25.5,134,2,5.5],['INDONESIEN',-2,118,2,5],['Korallhavet',-17.5,152,4,7],['Stora barriärrevet',-17,147.3,5,8],['Tasmanhavet',-36,158,4,7],['Indiska oceanen',-10,85,2,4.5]];
 
-
-
-const REG=[2.5,3,0.9,1.1,1.0,0.7,0.75,1.1,0.8,0.7,0.7,0.7,0.8,0.85,0.9,0.5,0];
-const LABELS=[['SVERIGE',62,16,3],['VIETNAM',14.5,107.5,3],['SINGAPORE',1.3,103.8,4.5],['AUSTRALIEN',-25.5,134,3],['INDONESIEN',-2,118,3.5],['Korallhavet',-17.5,151,5.5],['Stora barriärrevet',-18.2,147.6,6.5],['Tasmanhavet',-36,158,5]];
+// Bilder per stopp, kopplade till vad ni gör där: [fil, fotograf, bildtext]
 const MEDIA=[
  {},
- {g:[['Star Beach (Bãi Sao).jpg','','Sao Beach'],['Beautiful beach on Phu Quoc island Vietnam (39543775721).jpg','dronepicr','Stränderna på västkusten'],['Phu quoc plage sao.jpg','ntt','Bad i turkost vatten']]},
- {g:[['Cape tribulation.jpg','','Cape Tribulation'],['Mossman River and Gorge.JPG','Photnart','Bad i Mossman Gorge'],['Daintree River, North Queensland.jpg','','Krokodilspaning på Daintree River']]},
- {g:[['Coral Outcrop Flynn Reef.jpg','Toby Hudson','Korallerna på Outer Reef'],['Great Barrier Reef 4.JPG','Cookaa','Dykning på revet'],['Clownfish, Great Barrier Reef, Cairns, Australia.jpg','Leonard Low','Clownfiskar']]},
- {g:[['Horseshoe Bay Stevage.jpg','Stevage','Utsikten från Forts Walk'],['MagneticIslandNov022024 01.jpg','Hagai Agmon-Snir','Magnetic Island från ovan']]},
- {g:[['Whitehaven Beach, Whitsunday Island, Queensland.jpg','Slug69','Whitehaven Beach'],['Hill Inlet at the end of Whitehaven Beach in the Whitsundays.JPG','Isderion','Hill Inlet från utsiktspunkten'],['Whitsunday Island - Whitehaven Beach 01.jpg','Damien Dempsey','Vit sand som gnisslar']]},
- {g:[['Lady Elliot Island SVII.jpg','Underwater Earth / Catlin Seaview Survey','Revet runt ön'],['Green Turtle taking a breath.jpg','','Havssköldpadda'],['Lady Elliot Island.jpg','LordDimwit','Ön från luften']]},
- {g:[['Australia, Queensland, Fraser Island, Lake McKenzie.jpg','Lucas·G','Bad i Lake McKenzie'],['Lake McKenzie Fraser Island.jpg','UrbanDruid','Kristallklart sötvatten']]},
- {g:[['Noosa Heads Berach, QLD Nov 2013.jpg','Donaldytong','Main Beach – surf'],['Laguna Lookout, Noosa National Park, Noosa Heads, Queensland.jpg','Kgbo','Utsikt i nationalparken']]},
- {g:[['Story Bridge seen from Howard Smith Wharves, Brisbane 01.jpg','Chris Olszewski','Story Bridge och Howard Smith Wharves'],['Brisbane City Skyline.jpg','Nickwallen','Brisbane vid floden']]},
- {g:[['Cape Byron Lighthouse, Byron Bay.jpg','Maria Migan','Soluppgång vid fyren'],['Aerial view of Cape Byron Lighthouse, Cape Byron State Conservation Area.jpg','','Australiens östligaste punkt']]},
- {g:[['Sydney Harbour including Harbour bridge and Opera House.jpg','Gibrate1','Hamnen i solnedgång'],['Surfers Bondi Beach (30926927634).jpg','','Surf på Bondi'],['Sydney Opera House 01.jpg','Bernard Gagnon','Operahuset från bron']]},
- {g:[['Blue mountains - three sisters.jpg','Diliff','Three Sisters'],['Three Sisters from echo point.jpg','MrActiniuM','Echo Point i Katoomba']]},
- {g:[['Pokolbin, Australia (Unsplash).jpg','','Vingårdarna i Pokolbin'],['DJI Mavic - hunter valley.jpg','','Hunter Valley från luften']]},
- {g:[['Sydney Opera House - Dec 2008.jpg','Diliff','Middag vid Operahuset'],['Sydney Opera House and Harbour Bridge Dusk 2019-06-21.jpg','Benh','Skymning över hamnen']]},
+ {g:[['Star Beach (Bãi Sao).jpg','','Sao Beach – vit sand och turkost vatten'],['Hòn Thơm cable car above the An Thới township.jpg','Klientos','Linbanan över havet till Hòn Thơm'],['Kiss Bridge at sunset Phu Quoc Island Vietnam.jpg','','Solnedgång vid Kiss Bridge i Sunset Town'],['Night market in Phu Quoc.jpg','Tonbi ko','Nattmarknaden i Dương Đông']]},
+ {g:[['Crocodylus porosus - Daintree River.jpg','JJ Harrison','Krokodilspaning på Daintree River'],['Cape Tribulation, where the Rainforest meets the Coral Sea - 2013.04 - panoramio.jpg','','Där regnskogen möter Korallhavet'],['Australian Fan Palm, Dubuji Boardwalk, Cape Tribulation.JPG','Laurel Lodged','Djungelvandring bland solfjäderspalmer'],['Myall Creek, Daintree National Park.jpg','Goldenbowerbirds','Myall Creek vid Cape Tribulation'],['Mossman River and Gorge.JPG','Photnart','Bad i Mossman Gorge']]},
+ {g:[['Great Barrier Reef 4.JPG','Cookaa','Dykveckan – ner till revet'],['Coral Outcrop Flynn Reef.jpg','Toby Hudson','Korallerna på Outer Reef'],['Great Barrier Reef snorkeling 18.jpg','Dmitry Brant','Fiskstim mitt i revet'],['Clownfish, Great Barrier Reef, Cairns, Australia.jpg','Leonard Low','Clownfiskar bland anemonerna'],['Great Barrier Reef 11.JPG','','Dyk från båten ute på revet']]},
+ {g:[['Koala, Fort walk, Magnetic Island 2.jpg','Manuel','Vilda koalor längs Forts Walk'],['Horseshoe Bay Stevage.jpg','Stevage','Utsikten över Horseshoe Bay'],['Rock Wallabies feeding on Magnetic Island - July 2005.jpg','Diliff','Klippvallabys vid Arthur Bay'],['Magnetic Island Florence Bay from the Forts - 49997214742.jpg','Queensland State Archives','Florence Bay från fortet']]},
+ {g:[['Sailing Boat Horizon.JPG','Binskip Inskip','Två dagar och två nätter till segel'],['Hill Inlet at the end of Whitehaven Beach in the Whitsundays.JPG','Isderion','Hill Inlet från utsiktspunkten'],['Snorkeling with fish.JPG','','Snorkling vid kantreven'],['Whitehaven Beach, Whitsunday Island, Queensland.jpg','Slug69','Whitehaven Beach'],['The heart reef, part of the Great Barrier Reef near Airlie Beach, Whitsunday Islands, Queensland.jpg','Ayanadak123','Heart Reef från luften']]},
+ {g:[['Lady Elliot Island SVII.jpg','Underwater Earth / Catlin Seaview Survey','Revet runt Lady Elliot'],['Giant oceanic manta ray with diver.jpg','Elias Levy','Dyka med mantor'],['Green Turtle taking a breath.jpg','','Havssköldpaddor vid ytan']]},
+ {g:[['75 Mile Beach, Fraser Island.jpg','Laurel Lodged','4WD längs 75 Mile Beach'],['Australia, Queensland, Fraser Island, Lake McKenzie.jpg','Lucas·G','Bad i Lake McKenzie'],['Eli Creek Fraser Island.jpg','','Flyt nedför Eli Creek'],['4x4 drive trucks Eli creek Fraser Island Australia.jpg','','Stranden är vägen']]},
+ {g:[['Surf at Noosa National Park.jpg','','Surf längs nationalparken'],['Noosa Heads Coastal Walk View.jpg','','Kustleden i Noosa National Park'],['Noosa Main Beach from boardwalk.jpg','StormcrowMithrandir','Main Beach från strandpromenaden'],['Laguna Lookout, Noosa National Park, Noosa Heads, Queensland.jpg','Kgbo','Utsikt från Laguna Lookout']]},
+ {g:[['Streets Beach, South Bank Parklands, Brisbane, 2020, 01.jpg','Kgbo','Bad på Streets Beach i South Bank'],['Koala at the Lone Pine Koala Sanctuary, Brisbane, April 20 1014. (14292381967).jpg','Andrew Thomas','Koalor på Lone Pine'],['Story Bridge seen from Howard Smith Wharves, Brisbane 01.jpg','Chris Olszewski','Story Bridge – klättra upp på toppen'],["Brisbane's Story Bridge at night.jpg",'judyvannorman','Bron i kvällsljus']]},
+ {g:[['Blue Glow Worm in Springbrook National Park II.jpg','Yulanlu97','Lysmaskar i Springbrook'],['Natural Bridge, Springbrook National Park 01.jpg','','Natural Bridge i Springbrook'],['Cape Byron Lighthouse, Byron Bay.jpg','Maria Migan','Soluppgång vid Cape Byron'],['Dolphins-surfing.jpg','Triki-wiki','Delfiner som surfar på vågorna'],['ByronBay Bay.jpg','Mike Lehmann','Tallow Beach i Byron']]},
+ {g:[['Sydney Harbour including Harbour bridge and Opera House.jpg','Gibrate1','Hamnen i solnedgång'],['BridgeClimb on Sydney Harbour Bridge, jjron, 02.12.2010.jpg','jjron','Bridge Climb högst upp på bron'],['Sydney (AU), Bondi To Bronte Coastal Walk -- 2019 -- 2358.jpg','','Kustpromenaden Bondi → Coogee'],['On a Bondi Wave (5847796979).jpg','','Surf på Bondi'],['Surfers Bondi Beach (30926927634).jpg','','Ut i vågorna']]},
+ {g:[['Blue mountains - three sisters.jpg','Diliff','Three Sisters från Echo Point'],['Katoomba (AU), Scenic World, Scenic Skyway -- 2019 -- 1919.jpg','','Scenic Skyway högt över dalen'],['Wentworth Falls from Princes Rock.jpg','Lschoen','Wentworth Falls'],['Blue Mountains Cliffs NSW Mar 2109.jpg','Andrew Drabarek','Klipporna i morgonljus']]},
+ {g:[['Hunter Valley cellar door.jpg','','Vinprovning i en cellar door'],['Rolling hills in the Hunter Valley.jpg','Michael','Vinrankor över kullarna'],['Pokolbin, Australia (Unsplash).jpg','','Vingårdarna i Pokolbin'],['DJI Mavic - hunter valley.jpg','','Hunter Valley från luften']]},
+ {g:[['Sydney Opera House - Dec 2008.jpg','Diliff','Middag vid Operahuset'],['Sydney (AU), Opera House -- 2019 -- 2130.jpg','','Bennelong under seglen'],['Sydney Opera House and Harbour Bridge Dusk 2019-06-21.jpg','Benh','Skymning över hamnen']]},
  {g:[['Whitehaven Beach, Whitsunday Islands National Park.jpg','Timothy Wakeham','Tills nästa gång']]}
 ];
 
 let SPEED=1;const T=ms=>ms*SPEED;
 const SMALL=matchMedia('(max-width: 700px)').matches;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ss=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 
 // geometry ([lat,lng])
 const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-function arcPts(a,b,n=120){const mid=lerp(a,b,.5),dx=b[1]-a[1],dy=b[0]-a[0],k=.2;const c=[mid[0]+dx*k,mid[1]-dy*k];const out=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;out.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}return out}
+function arcPts(a,b,n=140){const mid=lerp(a,b,.5),dx=b[1]-a[1],dy=b[0]-a[0],k=.2;const c=[mid[0]+dx*k,mid[1]-dy*k];const out=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;out.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}return out}
 function densify(pts){const out=[pts[0]];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],n=Math.max(12,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*16));for(let j=1;j<=n;j++)out.push(lerp(a,b,j/n))}return out}
 function segPts(s){if(!s._p){let p=[];if(s.arc){for(let i=1;i<s.p.length;i++){const a=arcPts(s.p[i-1],s.p[i]);p=p.concat(i>1?a.slice(1):a)}}else p=densify(s.p);s._p=p}return s._p}
 function cumLen(pts){const c=[0];for(let i=1;i<pts.length;i++)c.push(c[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return c}
 
-// ---------- canvas map ----------
-const cv=$('map'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1;
-function resize(){DPR=Math.min(window.devicePixelRatio||1,W>1800?1.25:2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';dirty=true}
+// ---------- canvas + projection ----------
+const cv=$('map'),ctx=cv.getContext('2d',{alpha:false});let W=0,H=0,DPR=1,dirty=true,VIGN=null;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';
+ VIGN=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);VIGN.addColorStop(0,'rgba(4,16,24,0)');VIGN.addColorStop(1,'rgba(4,16,24,.55)');dirty=true}
 const mx=lon=>(lon+180)/360;
-const my=lat=>{const s=Math.sin(Math.max(-85,Math.min(85,lat))*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
-let cam={x:mx(18),y:my(59),z:3,fx:.5,fy:.5};let dirty=true;
-const focus=()=>{if(SMALL){const lt=$('leg').classList.contains('show')?($('leg').offsetHeight+70):60;const cb=$('card').classList.contains('show')?$('card').offsetHeight+90:100;return{l:0,r:0,t:lt,b:cb}}return{l:$('card').classList.contains('show')||$('leg').classList.contains('show')?450:0,r:0,t:70,b:100}};
-function toPx(lat,lon){const S=256*Math.pow(2,cam.z);return[(mx(lon)-cam.x)*S+cam.fx*W,(my(lat)-cam.y)*S+cam.fy*H]}
+const my=lat=>{const s=Math.sin(clamp(lat,-85,85)*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+let cam={x:mx(18),y:my(59),z:4,fx:.5,fy:.5};
+const scale=c=>256*Math.pow(2,c.z);
+function toPx(lat,lon){const S=scale(cam);return[(mx(lon)-cam.x)*S+cam.fx*W,(my(lat)-cam.y)*S+cam.fy*H]}
 
-let LAND=null,BORD=null,LAND10=null;
-function polysFrom(geo){const out=[];const add=rings=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;const rr=rings.map(r=>r.map(([lon,lat])=>{a=Math.min(a,lon);b=Math.max(b,lon);c=Math.min(c,lat);d=Math.max(d,lat);return[mx(lon),my(lat)]}));out.push({rr,bb:[a,b,c,d]})};
- (geo.features||[geo]).forEach(f=>{const g=f.geometry||f;if(g.type==='Polygon')add(g.coordinates);else if(g.type==='MultiPolygon')g.coordinates.forEach(add)});return out}
-function linesFrom(geo){const g=geo.geometry||geo;const ls=g.type==='MultiLineString'?g.coordinates:[g.coordinates];return ls.map(l=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;const pts=l.map(([lon,lat])=>{a=Math.min(a,lon);b=Math.max(b,lon);c=Math.min(c,lat);d=Math.max(d,lat);return[mx(lon),my(lat)]});return{pts,bb:[a,b,c,d]}})}
-function viewBB(){const S=256*Math.pow(2,cam.z);const x0=cam.x-cam.fx*W/S,x1=cam.x+(1-cam.fx)*W/S,y0=cam.y-cam.fy*H/S,y1=cam.y+(1-cam.fy)*H/S;const lon=x=>x*360-180,lat=y=>Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI;return[lon(x0)-1,lon(x1)+1,lat(y1)-1,lat(y0)+1]}
-const inBB=(bb,v)=>!(bb[1]<v[0]||bb[0]>v[1]||bb[3]<v[2]||bb[2]>v[3]);
+// ---------- satellite tiles (Esri World Imagery) ----------
+const TURL=(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+const TILES=new Map();const MAXT=SMALL?320:700;let use=0;const queue=[];let inflight=0;const MAXQ=12;
+const tileZ=c=>clamp(Math.round(c.z+(DPR>1.3?.45:0)),2,13);
+function want(z,x,y,prio){const n=1<<z;if(y<0||y>=n)return;x=((x%n)+n)%n;const k=z+'/'+x+'/'+y;let t=TILES.get(k);if(t){t.u=++use;return t}
+ t={z,x,y,k,img:null,ok:false,u:++use,st:0};TILES.set(k,t);queue.push(t);t.p=prio||0;pump();return t}
+function pump(){if(inflight>=MAXQ||!queue.length)return;queue.sort((a,b)=>b.p-a.p||b.u-a.u);while(inflight<MAXQ&&queue.length){const t=queue.shift();if(t.st)continue;t.st=1;inflight++;const im=new Image();
+  const done=ok=>{inflight--;if(ok){t.img=im;t.ok=true;dirty=true;loaded++}else{t.st=3}pump();prog()};
+  im.onload=()=>{(im.decode?im.decode():Promise.resolve()).then(()=>done(true),()=>done(true))};im.onerror=()=>done(false);im.src=TURL(t.z,t.x,t.y)}}
+function evict(){if(TILES.size<=MAXT)return;const arr=[...TILES.values()].filter(t=>t.z>4&&t.st!==1).sort((a,b)=>a.u-b.u);for(let i=0;i<arr.length&&TILES.size>MAXT*.85;i++){TILES.delete(arr[i].k);const q=queue.indexOf(arr[i]);if(q>=0)queue.splice(q,1)}}
+function tileRange(c,tz,pad=0){const S=scale(c),n=1<<tz;const x0=c.x-c.fx*W/S,x1=c.x+(1-c.fx)*W/S,y0=c.y-c.fy*H/S,y1=c.y+(1-c.fy)*H/S;return[Math.floor(x0*n)-pad,Math.floor(x1*n)+pad,Math.max(0,Math.floor(y0*n)-pad),Math.min(n-1,Math.floor(y1*n)+pad)]}
+function prefetchCam(c,prio){const tz=tileZ(c);const r=tileRange(c,tz);for(let x=r[0];x<=r[1];x++)for(let y=r[2];y<=r[3];y++)want(tz,x,y,prio)}
+function drawTiles(){const tz=tileZ(cam),n=1<<tz,S=scale(cam),ts=S/n,ox=cam.fx*W-cam.x*S,oy=cam.fy*H-cam.y*S;const r=tileRange(cam,tz);let missing=0;
+ for(let x=r[0];x<=r[1];x++)for(let y=r[2];y<=r[3];y++){const t=want(tz,x,y,5);const dx=Math.floor(ox+x*ts),dy=Math.floor(oy+y*ts),dw=Math.ceil(ox+(x+1)*ts)-dx+1,dh=Math.ceil(oy+(y+1)*ts)-dy+1;
+  if(t&&t.ok){ctx.drawImage(t.img,dx,dy,dw,dh);continue}missing++;
+  let drawn=false;for(let d=1;d<=tz-1&&!drawn;d++){const a=TILES.get((tz-d)+'/'+(((x>>d)%(n>>d))+(n>>d))%(n>>d)+'/'+(y>>d));if(a&&a.ok){a.u=++use;const sz=256/(1<<d),sx=(x&((1<<d)-1))*sz,sy=(y&((1<<d)-1))*sz;ctx.drawImage(a.img,sx,sy,sz,sz,dx,dy,dw,dh);drawn=true}}}
+ if(missing)dirty=true}
 
-function drawLand(){const polys=(cam.z>=7&&LAND10)?LAND10:LAND;if(!polys)return;const v=viewBB(),S=256*Math.pow(2,cam.z),ox=cam.fx*W-cam.x*S,oy=cam.fy*H-cam.y*S;
- const step=cam.z<4?3:cam.z<6?2:1;
- ctx.beginPath();for(const p of polys){if(!inBB(p.bb,v))continue;for(const r of p.rr){const n=r.length;if(n<4)continue;ctx.moveTo(r[0][0]*S+ox,r[0][1]*S+oy);for(let i=step;i<n;i+=step)ctx.lineTo(r[i][0]*S+ox,r[i][1]*S+oy);ctx.closePath()}}
- ctx.save();ctx.translate(0,4);ctx.fillStyle='rgba(2,10,16,.45)';ctx.fill('evenodd');ctx.restore();
- ctx.fillStyle=LANDGRAD||'#E2D4B6';ctx.fill('evenodd');ctx.strokeStyle='rgba(255,248,232,.85)';ctx.lineWidth=1.2;ctx.stroke();
- if(BORD&&cam.z<8){ctx.beginPath();for(const l of BORD){if(!inBB(l.bb,v))continue;const pts=l.pts;ctx.moveTo(pts[0][0]*S+ox,pts[0][1]*S+oy);for(let i=1;i<pts.length;i+=step)ctx.lineTo(pts[i][0]*S+ox,pts[i][1]*S+oy)}ctx.strokeStyle='rgba(120,100,70,.35)';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([])}}
-let LANDGRAD=null;
-function drawGrid(){ctx.strokeStyle='rgba(191,216,213,.07)';ctx.lineWidth=1;const v=viewBB();const st=cam.z<4?20:cam.z<6?10:cam.z<8?5:1;ctx.beginPath();for(let lon=Math.ceil(v[0]/st)*st;lon<=v[1];lon+=st){const a=toPx(80,lon),b=toPx(-80,lon);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}for(let lat=Math.ceil(v[2]/st)*st;lat<=v[3];lat+=st){const a=toPx(lat,v[0]),b=toPx(lat,v[1]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}ctx.stroke()}
-function drawLabels(){ctx.textAlign='center';for(const [t,lat,lon,zmin] of LABELS){if(cam.z<zmin-1||cam.z>zmin+4)continue;const a=Math.max(0,Math.min(1,1-Math.abs(cam.z-zmin-1)/3));const[x,y]=toPx(lat,lon);const sea=/havet|revet/.test(t);ctx.font=(sea?'italic 600 ':'600 ')+(sea?15:18)+"px 'Oswald',Tahoma,sans-serif";ctx.fillStyle=sea?`rgba(143,211,255,${.55*a})`:`rgba(90,70,45,${.55*a})`;ctx.fillText(sea?t:t.split('').join(' '),x,y)}}
-function drawLine(pts,M,upto){if(pts.length<2)return;ctx.beginPath();let p=toPx(pts[0][0],pts[0][1]);ctx.moveTo(p[0],p[1]);for(let i=1;i<pts.length;i++){p=toPx(pts[i][0],pts[i][1]);ctx.lineTo(p[0],p[1])}
- ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='rgba(6,22,31,.55)';ctx.lineWidth=M.w+5;ctx.setLineDash([]);ctx.stroke();ctx.strokeStyle=M.line;ctx.lineWidth=M.w+1;ctx.setLineDash(M.dash?M.dash.map(d=>d*(M.w+1)*2.2):[]);ctx.stroke();ctx.setLineDash([])}
-function drawPins(){for(let i=0;i<STOPS.length;i++){const s=STOPS[i];if(s.home||i>pinUpto)continue;const[x,y]=toPx(s.ll[0],s.ll[1]);if(x<-50||y<-50||x>W+50||y>H+50)continue;const now=i===pinUpto;
- if(now){const t=(performance.now()%1600)/1600;ctx.beginPath();ctx.arc(x,y,9+t*18,0,7);ctx.fillStyle=`rgba(60,207,192,${.45*(1-t)})`;ctx.fill();dirty=true}
+// ---------- overlay drawing ----------
+function drawLabels(){ctx.textAlign='center';for(const [t,lat,lon,z0,z1] of LABELS){if(cam.z<z0||cam.z>z1)continue;const a=Math.min(1,(cam.z-z0)/.8,(z1-cam.z)/.8);const[x,y]=toPx(lat,lon);const sea=/havet|revet|oceanen/.test(t);
+ ctx.font=(sea?'italic 600 15px ':'600 17px ')+"'Oswald',Tahoma,sans-serif";ctx.lineWidth=4;ctx.strokeStyle=`rgba(0,0,0,${.35*a})`;const s=sea?t:t.split('').join(' ');ctx.strokeText(s,x,y);ctx.fillStyle=sea?`rgba(170,225,255,${.85*a})`:`rgba(255,248,232,${.85*a})`;ctx.fillText(s,x,y)}}
+function drawLine(pts,M){if(pts.length<2)return;ctx.beginPath();let p=toPx(pts[0][0],pts[0][1]);ctx.moveTo(p[0],p[1]);for(let i=1;i<pts.length;i++){p=toPx(pts[i][0],pts[i][1]);ctx.lineTo(p[0],p[1])}
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='rgba(3,12,18,.6)';ctx.lineWidth=M.w+5;ctx.setLineDash([]);ctx.stroke();ctx.strokeStyle=M.line;ctx.lineWidth=M.w+1;ctx.setLineDash(M.dash?M.dash.map(d=>d*(M.w+1)*2.2):[]);ctx.stroke();ctx.setLineDash([])}
+function drawPins(){for(let i=0;i<STOPS.length;i++){const s=STOPS[i];if(s.home||i>pinUpto)continue;const[x,y]=toPx(s.ll[0],s.ll[1]);if(x<-80||y<-50||x>W+50||y>H+50)continue;const now=i===pinUpto;
+ if(now){const t=(performance.now()%1600)/1600;ctx.beginPath();ctx.arc(x,y,9+t*18,0,7);ctx.fillStyle=`rgba(60,207,192,${.5*(1-t)})`;ctx.fill();dirty=true}
  ctx.beginPath();ctx.arc(x,y,now?9:6,0,7);ctx.fillStyle=now?'#3CCFC0':'#FF7A50';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#F4EEE2';ctx.stroke();
  if(now||cam.z>5.5){ctx.font="700 13px 'DM Sans',Arial";const w=ctx.measureText(s.name).width;ctx.fillStyle='rgba(11,42,58,.9)';const bx=x+14,by=y-12;ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,w+16,24,8):ctx.rect(bx,by,w+16,24);ctx.fill();ctx.fillStyle='#F4EEE2';ctx.textAlign='left';ctx.fillText(s.name,bx+8,by+16.5)}}}
 function drawVeh(){if(!VEH)return;const M=MODES[VEH.m];const[x,y]=toPx(VEH.pos[0],VEH.pos[1]);ctx.beginPath();ctx.arc(x,y+3,23,0,7);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill();ctx.beginPath();ctx.arc(x,y,23,0,7);ctx.fillStyle=M.c;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#F4EEE2';ctx.stroke();
  ctx.save();ctx.translate(x,y);if(M.ic==='plane')ctx.rotate(VEH.ang||0);ctx.translate(-13,-13);ctx.scale(26/24,26/24);ctx.fillStyle='#0E2A38';ICONP[M.ic].forEach(p=>ctx.fill(p));ctx.restore()}
 let TRAILS=[],LIVE=null,VEH=null,pinUpto=0;
-function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(!LANDGRAD){LANDGRAD='#E2D4B6'}
- drawGrid();drawLand();drawLabels();for(const s of TRAILS)drawLine(segPts(s),MODES[s.m]);if(LIVE)drawLine(LIVE.pts,MODES[LIVE.m]);drawPins();drawVeh()}
-function loop(){if(dirty){dirty=false;draw()}requestAnimationFrame(loop)}
+function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0A2230';ctx.fillRect(0,0,W,H);drawTiles();ctx.fillStyle=VIGN;ctx.fillRect(0,0,W,H);
+ drawLabels();for(const s of TRAILS)drawLine(segPts(s),MODES[s.m]);if(LIVE)drawLine(LIVE.pts,MODES[LIVE.m]);drawPins();drawVeh()}
+let lastEvict=0;function loop(now){if(dirty){dirty=false;draw()}if(now-lastEvict>2000){lastEvict=now;evict()}requestAnimationFrame(loop)}
 
-// camera moves (van Wijk smooth zoom)
-let camAnim=null;
-function animateCam(target,dur){return new Promise(res=>{const a={...cam};const w0=W/(256*Math.pow(2,a.z)),w1=W/(256*Math.pow(2,target.z));const I=d3i([a.x,a.y,w0],[target.x,target.y,w1]);const d=dur||Math.max(1400,Math.min(4200,I.duration*1.1));const t0=performance.now();const tok=Symbol();camAnim=tok;
- const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
- const st=now=>{if(camAnim!==tok)return res();const k=Math.min(1,(now-t0)/T(d)),e=ease(k),v=I(e);cam.x=v[0];cam.y=v[1];cam.z=Math.log2(W/(256*v[2]));cam.fx=a.fx+(target.fx-a.fx)*e;cam.fy=a.fy+(target.fy-a.fy)*e;dirty=true;if(k<1)requestAnimationFrame(st);else res()};requestAnimationFrame(st)})}
-// d3.interpolateZoom port (rho=1.4)
-function d3i(p0,p1){const rho=1.4,rho2=rho*rho,rho4=rho2*rho2,ux0=p0[0],uy0=p0[1],w0=p0[2],ux1=p1[0],uy1=p1[1],w1=p1[2],dx=ux1-ux0,dy=uy1-uy0,d2=dx*dx+dy*dy;let i,S;
- const cosh=x=>((x=Math.exp(x))+1/x)/2,sinh=x=>((x=Math.exp(x))-1/x)/2,tanh=x=>((x=Math.exp(2*x))-1)/(x+1);
- if(d2<1e-12){S=Math.log(w1/w0)/rho;i=t=>[ux0+t*dx,uy0+t*dy,w0*Math.exp(rho*t*S)]}else{const d1=Math.sqrt(d2),b0=(w1*w1-w0*w0+rho4*d2)/(2*w0*rho2*d1),b1=(w1*w1-w0*w0-rho4*d2)/(2*w1*rho2*d1),r0=Math.log(Math.sqrt(b0*b0+1)-b0),r1=Math.log(Math.sqrt(b1*b1+1)-b1);S=(r1-r0)/rho;i=t=>{const s=t*S,coshr0=cosh(r0),u=w0/(rho2*d1)*(coshr0*tanh(rho*s+r0)-sinh(r0));return[ux0+u*dx,uy0+u*dy,w0*coshr0/cosh(rho*s+r0)]}}
- i.duration=S*1000*rho/Math.SQRT2;return i}
-function camFor(ptsLatLon,maxZ){const f=focus();let x0=1,x1=0,y0=1,y1=0;ptsLatLon.forEach(([lat,lon])=>{const x=mx(lon),y=my(lat);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
- const aw=Math.max(100,W-f.l-f.r-80),ah=Math.max(100,H-f.t-f.b-60);const z=Math.min(maxZ||9,Math.log2(Math.min(aw/((x1-x0)*256||1e-9),ah/((y1-y0)*256||1e-9))));
+// ---------- camera ----------
+function focusFor(card){if(SMALL){const lt=card?60:($('leg').offsetHeight||150)+70;const cb=card?($('card').offsetHeight||260)+90:100;return{l:0,r:0,t:lt,b:cb}}return{l:450,r:0,t:70,b:100}}
+function camFor(pts,maxZ,card){const f=focusFor(card);let x0=1,x1=0,y0=1,y1=0;pts.forEach(([lat,lon])=>{const x=mx(lon),y=my(lat);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+ const aw=Math.max(120,W-f.l-f.r-100),ah=Math.max(120,H-f.t-f.b-80);const z=Math.min(maxZ||10,Math.log2(Math.min(aw/((x1-x0)*256||1e-9),ah/((y1-y0)*256||1e-9))));
  return{x:(x0+x1)/2,y:(y0+y1)/2,z,fx:(f.l+(W-f.l-f.r)/2)/W,fy:(f.t+(H-f.t-f.b)/2)/H}}
-function regionPts(i){const s=STOPS[i],r=REG[i]||.8;if(s.home)return STOPS.slice(2,15).map(s=>s.ll);return[[s.ll[0]-r,s.ll[1]-r*1.2],[s.ll[0]+r,s.ll[1]+r*1.2]]}
+function regionPts(i){const s=STOPS[i],r=REG[i]||.3;if(s.home)return STOPS.slice(2,15).map(s=>s.ll);return[[s.ll[0]-r,s.ll[1]-r*1.2],[s.ll[0]+r,s.ll[1]+r*1.2]]}
+const stopView=i=>camFor(regionPts(i),STOPS[i].home?6:11,true);
+// one continuous camera path per segment: starts at A, zooms out as far as the distance needs while following the vehicle, lands at E
+function makePlan(s,A,E){const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;const F=camFor(pts,11,false);const zf=Math.min(F.z,A.z,E.z);
+ const raw=s.m==='plane'?clamp(7000+total*55,7000,11000):s.m==='small'?6000:(s.m==='boat'||s.m==='ferry'||s.m==='sail')?clamp(5500+total*2500,5500,8000):clamp(6000+total*500,6000,10000);
+ const prog=k=>k<.1?(k/.1)*(k/.1)*.05:k>.9?1-((1-k)/.1)*((1-k)/.1)*.05:.05+(k-.1)/.8*.9;
+ const posAt=k=>{const target=prog(k)*total;let lo=0,hi=cl.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(cl[m]<target)lo=m;else hi=m}const a=pts[lo],b=pts[hi],sl=(cl[hi]-cl[lo])||1;return{pos:lerp(a,b,clamp((target-cl[lo])/sl,0,1)),idx:lo,a,b}};
+ const camAt=k=>{const o=Math.pow(Math.sin(Math.PI*clamp(k,0,1)),.75),s1=ss(k);const zb=A.z+(E.z-A.z)*s1;const z=zb+(zf-zb)*o;
+  const v=posAt(k).pos;const vx=mx(v[1]),vy=my(v[0]);let x=vx+(F.x-vx)*o*.8,y=vy+(F.y-vy)*o*.8;
+  const a0=1-ss(k/.18),a1=ss((k-.82)/.18);x+=(A.x-x)*a0;y+=(A.y-y)*a0;x+=(E.x-x)*a1;y+=(E.y-y)*a1;
+  const c={x,y,z,fx:A.fx+(E.fx-A.fx)*s1,fy:A.fy+(E.fy-A.fy)*s1};
+  // keep the vehicle in view
+  const S=scale(c),f=focusFor(false),px=(vx-c.x)*S+c.fx*W,py=(vy-c.y)*S+c.fy*H,m=70;
+  if(px<f.l+m)c.x-=(f.l+m-px)/S;else if(px>W-m)c.x+=(px-(W-m))/S;if(py<f.t+m)c.y-=(f.t+m-py)/S;else if(py>H-f.b-m)c.y+=(py-(H-f.b-m))/S;return c};
+ return{pts,raw,posAt,camAt}}
+function prefetchLeg(i){if(!LEGS[i])return;let A=stopView(i-1);const legs=LEGS[i];legs.forEach((s,j)=>{const E=j===legs.length-1?stopView(i):(()=>{const p=s.p[s.p.length-1];const c=camFor([[p[0]-.7,p[1]-.8],[p[0]+.7,p[1]+.8]],11,false);return c})();const pl=makePlan(s,A,E);for(let k=0;k<=1.0001;k+=1/24)prefetchCam(pl.camAt(k),3-k);prefetchCam(E,3);A=E})}
+let camAnim=null;
+function animateCam(target,dur){return new Promise(res=>{const a={...cam};const t0=performance.now();const tok=Symbol();camAnim=tok;const d=T(dur||1600);
+ const st=now=>{if(camAnim!==tok)return res();const k=Math.min(1,(now-t0)/d),e=ss(k),o=Math.sin(Math.PI*k)*Math.min(1.2,Math.hypot(target.x-a.x,target.y-a.y)*scale(a)/W*.6);
+  cam.x=a.x+(target.x-a.x)*e;cam.y=a.y+(target.y-a.y)*e;cam.z=a.z+(target.z-a.z)*e-o;cam.fx=a.fx+(target.fx-a.fx)*e;cam.fy=a.fy+(target.fy-a.fy)*e;dirty=true;if(k<1)requestAnimationFrame(st);else res()};requestAnimationFrame(st)})}
 
-// leg panel
+// ---------- panels ----------
 function showLeg(i,j){const s=LEGS[i][j],M=MODES[s.m];$('lIc').style.background=M.c;$('lIc').innerHTML=svgIc(M.ic);$('lKind').textContent=M.name+(LEGS[i].length>1?` · del ${j+1} av ${LEGS[i].length}`:'');$('lTitle').textContent=s.t;
  $('lFacts').innerHTML='';[['Restid',s.d],['Pris',s.pr]].forEach(([k,v])=>{if(!v)return;const d=document.createElement('div');d.className='fact';const b=document.createElement('b');b.textContent=k;d.appendChild(b);d.appendChild(document.createTextNode(v));$('lFacts').appendChild(d)});
  if(s.how){$('lHow').style.display='';$('lHow').innerHTML=s.how}else $('lHow').style.display='none';
@@ -390,17 +415,18 @@ function showCard(i){const s=STOPS[i];$('cImg').parentNode.style.display='none';
  const leg=LEGS[i];if(leg){$('cRoute').style.display='';$('cRoute').textContent='Hit: '+leg.map(x=>MODES[x.m].name+' '+x.d.replace(/^ca /,'')).join(' → ')}else $('cRoute').style.display='none';$('card').classList.add('show')}
 function hideCard(){$('card').classList.remove('show')}
 
-// full-screen photo scene
-let cycleT=null,imgs=[],sceneK=0;
-function preload(i){(MEDIA[i]&&MEDIA[i].g||[]).forEach(x=>{const im=new Image();im.src=fp(x[0])})}
+// ---------- full-screen photo scene ----------
+const PW=()=>bucket(Math.min(3840,innerWidth*Math.min(devicePixelRatio||1,2)*1.1));
+let cycleT=null,imgs=[],sceneK=0;const PRE=new Set();
+function preload(i){(MEDIA[i]&&MEDIA[i].g||[]).forEach(x=>{const u=fp(x[0],PW());if(PRE.has(u))return;PRE.add(u);const im=new Image();im.src=u})}
 function showPhoto(i,k){const g=MEDIA[i].g;k=((k%g.length)+g.length)%g.length;imgs.forEach((im,j)=>{im.classList.toggle('on',j===k);if(j===k){im.style.animation='none';void im.offsetWidth;im.style.animation=''}});
  const x=g[k];$('sCap').textContent=x[2];$('sCred').innerHTML='';const a=document.createElement('a');a.href=fpage(x[0]);a.target='_blank';a.rel='noopener';a.textContent=(x[1]?'Foto: '+x[1]+' · ':'')+'Wikimedia Commons';$('sCred').appendChild(a);
  [...$('thumbs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==String(k)));sceneK=k}
 function showScene(i){const g=(MEDIA[i]&&MEDIA[i].g)||[];if(!g.length)return;clearInterval(cycleT);imgs.forEach(im=>im.remove());imgs=[];$('thumbs').innerHTML='';
- g.forEach((x,k)=>{const im=document.createElement('img');im.className='ph';im.alt=x[2];im.src=fp(x[0]);im.onerror=()=>{im.remove()};$('stage').insertBefore(im,$('sCap'));imgs.push(im);
-  const b=document.createElement('button');b.type='button';b.dataset.k=String(k);b.setAttribute('aria-label',x[2]);b.innerHTML='<img alt=""><span></span>';b.querySelector('img').src=fp(x[0],400);b.querySelector('span').textContent=x[2];b.onclick=()=>{extraHold=true;showPhoto(i,k);restartCycle(i)};$('thumbs').appendChild(b)});
+ g.forEach((x,k)=>{const im=document.createElement('img');im.className='ph';im.alt=x[2];im.decoding='async';im.src=fp(x[0],PW());im.onerror=()=>{im.remove();const b=$('thumbs').querySelector(`[data-k="${k}"]`);if(b)b.remove()};$('stage').insertBefore(im,$('sCap'));imgs.push(im);
+  const b=document.createElement('button');b.type='button';b.dataset.k=String(k);b.setAttribute('aria-label',x[2]);b.innerHTML='<img alt=""><span></span>';b.querySelector('img').src=fp(x[0],330);b.querySelector('span').textContent=x[2];b.onclick=()=>{extraHold=true;showPhoto(i,k);restartCycle(i)};$('thumbs').appendChild(b)});
  showPhoto(i,0);restartCycle(i);$('scene').classList.add('show');document.body.classList.add('at')}
-function restartCycle(i){clearInterval(cycleT);cycleT=setInterval(()=>showPhoto(i,sceneK+1),T(6000))}
+function restartCycle(i){clearInterval(cycleT);cycleT=setInterval(()=>showPhoto(i,sceneK+1),T(6500))}
 function hideScene(){$('scene').classList.remove('show');document.body.classList.remove('at');clearInterval(cycleT)}
 
 // dots + legend
@@ -408,40 +434,28 @@ STOPS.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b
 function updDots(k){[...$('dots').children].forEach((b,i)=>{b.classList.toggle('on',i===k);b.classList.toggle('done',i<k)});const on=$('dots').children[k];if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'})}
 ['plane','bus','boat','sail','car','small'].forEach(k=>{const d=document.createElement('span');d.innerHTML=`<i style="background:${MODES[k].c}"></i>`;d.appendChild(document.createTextNode(MODES[k].name));$('legend').appendChild(d)});
 
-// playback
+// ---------- playback ----------
 let cur=0,playing=false,token=0,holdT=null,extraHold=false;
-let FOLLOW=SMALL;
-$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt');
-$('follow').onclick=()=>{FOLLOW=!FOLLOW;$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt')};
 const wait=ms=>new Promise(r=>{holdT=setTimeout(r,ms)});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function trailsUpTo(k){TRAILS=[];for(let i=1;i<=k;i++)(LEGS[i]||[]).forEach(s=>TRAILS.push(s));dirty=true}
-function animSeg(s,tk){return new Promise(async res=>{const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;
- const fz=camFor(pts,9);const follow=FOLLOW;
- if(follow){const z=Math.min(9,fz.z+.8);const f=focus();await animateCam({x:mx(pts[0][1]),y:my(pts[0][0]),z,fx:(f.l+(W-f.l-f.r)/2)/W,fy:(f.t+(H-f.t-f.b)/2)/H})}else await animateCam(fz);
- if(tk!==token)return res();await sleep(T(400));
- const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const raw=s.m==='plane'?clamp(9000+total*80,9000,16000):s.m==='small'?7000:(s.m==='boat'||s.m==='ferry'||s.m==='sail')?clamp(6000+total*3000,6000,9000):clamp(7000+total*600,7000,12000);
- const dur=T(raw),t0=performance.now();let idx=0;VEH={m:s.m,pos:pts[0],ang:0};LIVE={m:s.m,pts:[pts[0]]};
- const zf=follow?cam.z:0;
- const step=now=>{if(tk!==token){LIVE=null;VEH=null;dirty=true;return res()}const k=Math.min(1,(now-t0)/dur);
-  const e=k<.12?(k/.12)*(k/.12)*.06:k>.88?1-((1-k)/.12)*((1-k)/.12)*.06:.06+(k-.12)/.76*.88,target=e*total;
-  while(idx<cl.length-2&&cl[idx+1]<target)idx++;const a=pts[idx],b=pts[idx+1]||a,sl=(cl[idx+1]-cl[idx])||1,f=Math.min(1,(target-cl[idx])/sl),pos=lerp(a,b,f);
-  VEH.pos=pos;const pa=toPx(a[0],a[1]),pb=toPx(b[0],b[1]);if(pb[0]!==pa[0]||pb[1]!==pa[1])VEH.ang=Math.atan2(pb[1]-pa[1],pb[0]-pa[0])+Math.PI/2;
-  LIVE.pts=pts.slice(0,idx+1);LIVE.pts.push(pos);
-  if(follow){cam.x+=(mx(pos[1])-cam.x)*.12;cam.y+=(my(pos[0])-cam.y)*.12}
-  dirty=true;if(k<1)requestAnimationFrame(step);else{LIVE=null;TRAILS.push(s);res()}};
- requestAnimationFrame(step)})}
-
-async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();hideScene();updDots(i);pinUpto=i-1;trailsUpTo(i-1);preload(i);
- const legs=LEGS[i];
- for(let j=0;j<legs.length;j++){if(tk!==token)return;showLeg(i,j);await animSeg(legs[j],tk);if(tk!==token)return;await sleep(T(legs[j].how?2500:1200))}
- if(tk!==token)return;VEH=null;hideLeg();dirty=true;await arrive(i,tk)}
-async function arrive(i,tk){showCard(i);await animateCam(camFor(regionPts(i),STOPS[i].home?6:9),T(3200));if(tk!==token)return;pinUpto=i;dirty=true;
+function runSeg(s,A,E,tk){return new Promise(res=>{const pl=makePlan(s,A,E),dur=T(pl.raw),t0=performance.now();camAnim=null;VEH={m:s.m,pos:pl.pts[0],ang:0};LIVE={m:s.m,pts:[pl.pts[0]]};
+ const step=now=>{if(tk!==token){LIVE=null;VEH=null;dirty=true;return res()}const k=Math.min(1,(now-t0)/dur);const P=pl.posAt(k);
+  Object.assign(cam,pl.camAt(k));VEH.pos=P.pos;const pa=toPx(P.a[0],P.a[1]),pb=toPx(P.b[0],P.b[1]);if(pb[0]!==pa[0]||pb[1]!==pa[1])VEH.ang=Math.atan2(pb[1]-pa[1],pb[0]-pa[0])+Math.PI/2;
+  LIVE.pts=pl.pts.slice(0,P.idx+1);LIVE.pts.push(P.pos);dirty=true;if(k<1)requestAnimationFrame(step);else{LIVE=null;TRAILS.push(s);res()}};requestAnimationFrame(step)})}
+async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();hideScene();updDots(i);pinUpto=i-1;trailsUpTo(i-1);preload(i);prefetchLeg(i);
+ const legs=LEGS[i];await sleep(T(700));if(tk!==token)return;
+ for(let j=0;j<legs.length;j++){if(tk!==token)return;showLeg(i,j);const s=legs[j];const A={...cam};
+  const E=j===legs.length-1?stopView(i):(()=>{const p=s.p[s.p.length-1];return camFor([[p[0]-.7,p[1]-.8],[p[0]+.7,p[1]+.8]],11,false)})();
+  await runSeg(s,A,E,tk);if(tk!==token)return;if(j<legs.length-1)await sleep(T(s.how?2200:900))}
+ if(tk!==token)return;VEH=null;dirty=true;await arrive(i,tk,true)}
+async function arrive(i,tk,flown){showCard(i);if(!flown)await animateCam(stopView(i),2200);else{await sleep(T(legHasHow(i)?2200:900));hideLeg()}if(tk!==token)return;hideLeg();pinUpto=i;dirty=true;
+ prefetchLeg(i+1);preload(i+1);
  if(STOPS[i].home){await sleep(T(1500));if(tk===token)showScene(i);setPlaying(false);return}
- await sleep(T(1600));if(tk!==token)return;showScene(i);
+ await sleep(T(1400));if(tk!==token)return;showScene(i);
  if(playing){extraHold=false;await wait(T(26000));while(tk===token&&playing&&extraHold){extraHold=false;await wait(T(12000))}if(tk===token&&playing)playLeg(cur+1)}}
-function jump(i){const tk=++token;cur=i;clearTimeout(holdT);VEH=null;LIVE=null;hideLeg();hideCard();hideScene();updDots(i);trailsUpTo(i);pinUpto=i-1;preload(i);arrive(i,tk)}
+const legHasHow=i=>{const l=LEGS[i];return l&&l[l.length-1].how};
+function jump(i){const tk=++token;cur=i;clearTimeout(holdT);VEH=null;LIVE=null;hideLeg();hideCard();hideScene();updDots(i);trailsUpTo(i);pinUpto=i-1;preload(i);prefetchCam(stopView(i),9);arrive(i,tk,false)}
 function setPlaying(p){playing=p;$('play').setAttribute('aria-label',p?'Pausa':'Spela');$('playIc').innerHTML=p?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 5v14l12-7z"/>'}
 $('play').onclick=()=>{if(playing){setPlaying(false);clearTimeout(holdT)}else{setPlaying(true);if(STOPS[cur].home)jump(0);else if($('card').classList.contains('show'))playLeg(cur+1)}};
 $('next').onclick=()=>{if(cur<STOPS.length-1)playLeg(cur+1)};
@@ -449,17 +463,17 @@ $('prev').onclick=()=>{if(cur>0)jump(cur-1)};
 const SPEEDS=[[1,'lugnt'],[1.5,'långsamt'],[.65,'snabbt']];let si=0;
 $('speed').onclick=()=>{si=(si+1)%SPEEDS.length;SPEED=SPEEDS[si][0];$('speed').textContent='Tempo: '+SPEEDS[si][1]};
 addEventListener('keydown',e=>{if(!$('intro').classList.contains('hide'))return;if(e.key==='ArrowRight'){e.preventDefault();$('next').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click()}else if(e.key===' '){e.preventDefault();$('play').click()}});
-addEventListener('resize',()=>{resize()});
+addEventListener('resize',resize);
 
-// data
-async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
-const TJ='https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/';
-let ready=false;const whenReady=[];
-(async()=>{try{const [land,world]=await Promise.all([getJSON(TJ+'land-50m.json'),getJSON(TJ+'countries-50m.json')]);LAND=polysFrom(topojson.feature(land,land.objects.land));BORD=linesFrom(topojson.mesh(world,world.objects.countries,(a,b)=>a!==b));dirty=true}catch(e){console.warn('map data',e)}
- ready=true;whenReady.splice(0).forEach(f=>f());
- try{const l10=await getJSON(TJ+'land-10m.json');LAND10=polysFrom(topojson.feature(l10,l10.objects.land));dirty=true}catch(e){}})();
-resize();requestAnimationFrame(loop);
-$('start').onclick=()=>{$('intro').classList.add('hide');setPlaying(true);const go=()=>jump(0);ready?go():whenReady.push(go)};
+// ---------- preload: base pyramid over the whole route + the first legs ----------
+let loaded=0,need=0;
+function prog(){const p=need?Math.min(1,loaded/need):1;const b=$('loadbar');if(b)b.style.width=Math.round(p*100)+'%';const l=$('loadtxt');if(l)l.textContent=p<1?'Laddar satellitkartan … '+Math.round(p*100)+' %':'Kartan är laddad ✓'}
+resize();
+cam=stopView(0);
+(()=>{const bb=[[66,5],[-45,160]];for(let z=2;z<=5;z++){const n=1<<z;const x0=Math.floor(mx(bb[0][1])*n),x1=Math.floor(mx(bb[1][1])*n),y0=Math.floor(my(bb[0][0])*n),y1=Math.floor(my(bb[1][0])*n);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){want(z,x,y,10-z);need++}}
+ prefetchCam(cam,9);prefetchLeg(1);need=TILES.size;prog()})();
+requestAnimationFrame(loop);
+$('start').onclick=()=>{$('intro').classList.add('hide');setPlaying(true);jump(0)};
 updDots(0);
 
 }
