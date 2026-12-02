@@ -3,709 +3,375 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Down Under 2027</title>
+<title>Down Under 2027 · Resan på kartan</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400..700&family=DM+Sans:wght@400;500;700&family=Caveat:wght@600&display=swap">
 <style>
 /*
-VOICE: varm, äventyrlig reseberättelse – vykort som blir levande när man scrollar.
-IDEA: en resedagbok/vykortssamling längs en kustkarta; rutten ritas medan man läser.
-PICTURE: helskärms-solnedgång i hero, sticky karta som ritar rutten, en tecknad scen per stopp.
-COLOUR and TYPE: sand + djuphav + korall; Oswald rubriker, DM Sans text, Caveat för handskrivna lappar.
-LAYOUT: hero → stora drag → Phu Quoc → kusten (karta vänster, stopp höger) → schema → praktiskt → sen ser vi → slut.
+VOICE: en reseberättelse som spelas upp – filmisk, varm, konkret.
+IDEA: en resefilm på en satellitkarta: kameran flyger, lutar och svänger; fordonen kör rutten.
+PICTURE: hela skärmen är kartan i 3D-lutning; ett fordon ritar spåret; restid och pris dyker upp för varje sträcka.
+COLOUR and TYPE: djuphav #0B2A3A, sand #F4EEE2, korall #FF7A50, turkos #3CCFC0; Oswald + DM Sans + Caveat.
+LAYOUT: karta i bakgrunden, sträck-kort uppe till vänster, stopp-kort nere till vänster (bottenark på mobil), kontroller nertill.
 */
-:root{color-scheme:light dark;
---bg:light-dark(#F4EEE2,#0B1F2A);--ink:light-dark(#0E2A38,#F4EEE2);--body:light-dark(#3F5562,#BFD8D5);
---card:light-dark(#FBF8F1,#123345);--line:light-dark(#D9CCB3,#24485A);--coral:light-dark(#B8431E,#FF9A76);
---chip:light-dark(#E9DDC6,#173E52)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--ocean:#0B2A3A;--sand:#F4EEE2;--coral:#FF7A50;--teal:#3CCFC0;--mist:#BFD8D5;--panel:rgba(11,42,58,.94)}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'DM Sans',Arial,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:'Oswald',Tahoma,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
-h2{font-size:clamp(34px,5vw,52px)}
-h3{font-size:clamp(28px,3.4vw,40px)}
-p{margin:0}
-a{color:inherit}
-.band{padding:clamp(48px,7vw,110px) max(5vw,18px)}
-.wrap{max-width:1240px;margin:0 auto}
-.eyebrow{font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--coral);margin-bottom:10px}
-.hand{font-family:'Caveat',cursive;font-size:32px;color:var(--coral);transform:rotate(-2deg);transform-origin:left;margin-bottom:2px}
-.intro{color:var(--body);max-width:640px;margin-top:14px;font-size:19px}
+html,body{margin:0;height:100%;background:#06161F;color:var(--sand);font:16px/1.5 'DM Sans',Arial,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:'Oswald',Tahoma,sans-serif;font-weight:600;margin:0;line-height:1.05;text-wrap:balance}
+#map{position:fixed;inset:0;background:#0B2A3A}
+.maplibregl-ctrl-attrib{font-size:10px;background:rgba(6,22,31,.6)!important;color:#BFD8D5}
+.maplibregl-ctrl-attrib a{color:#E3EEEC}
+.maplibregl-ctrl-bottom-right{bottom:76px}
 
-/* hero */
-.hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:#0B2A3A;color:#F4EEE2}
-.hero-art{position:absolute;inset:0;width:100%;height:100%;animation:kb 18s ease-out both}
-@keyframes kb{from{transform:scale(1.12)}to{transform:scale(1)}}
-.hero-txt{position:relative;z-index:1;padding:clamp(90px,16vh,170px) max(5vw,18px) 0;max-width:900px}
-.hero h1{font-size:clamp(72px,14vw,190px);letter-spacing:.01em;line-height:.95;margin:8px 0 18px}
-.hero .eyebrow{color:#FFD7A8}
-.hero .sub{font-size:clamp(18px,2.2vw,24px);color:#F7DCC8;font-weight:500;max-width:560px}
-.hero-txt>*{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
-.hero-txt>*:nth-child(2){animation-delay:.12s}.hero-txt>*:nth-child(3){animation-delay:.24s}.hero-txt>*:nth-child(4){animation-delay:.36s}
-@keyframes rise{from{opacity:0;transform:translateY(30px)}}
-.cta{display:inline-flex;align-items:center;gap:10px;margin-top:30px;padding:14px 22px;min-height:48px;border-radius:999px;background:#FF7A50;color:#0E2A38;font-weight:700;text-decoration:none}
-.cta.ghost{background:rgba(244,238,226,.15);color:#F4EEE2;margin-left:8px}
-.cta:focus-visible,.chips a:focus-visible{outline:3px solid #3CCFC0;outline-offset:3px}
+/* top bar */
+.top{position:fixed;left:0;right:0;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:12px max(2vw,12px);background:linear-gradient(180deg,rgba(6,22,31,.8),rgba(6,22,31,0));pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{font:600 20px 'Oswald',Tahoma,sans-serif;letter-spacing:.02em;white-space:nowrap}
+.pill{color:var(--sand);text-decoration:none;font-weight:700;font-size:14px;background:rgba(11,42,58,.85);padding:9px 14px;border-radius:999px;white-space:nowrap;border:0;cursor:pointer;font-family:inherit;min-height:40px;display:inline-flex;align-items:center}
+.sp{flex:1}
 
-/* overview */
-.legs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:40px}
-.leg{background:var(--card);border-radius:20px;padding:26px 24px;border-top:8px solid #2E9E94}
-.leg.au{border-top-color:var(--coral)}.leg.q{border-top-color:#8FA3AD}
-.leg .when{font-family:'Oswald',Tahoma,sans-serif;font-size:26px;color:var(--coral);margin-bottom:6px;white-space:nowrap}
-.leg h3{font-size:26px;margin-bottom:8px}
-.leg p{color:var(--body);font-size:16px}
-.stats{display:flex;flex-wrap:wrap;gap:20px 56px;margin-top:48px}
-.stat .n{font-family:'Oswald',Tahoma,sans-serif;font-size:clamp(44px,6vw,72px);font-weight:600;line-height:1}
-.stat .l{color:var(--body);font-size:15px}
+/* leg panel */
+.leg{position:fixed;left:max(2vw,14px);top:66px;z-index:9;width:min(400px,calc(100vw - 28px));background:var(--panel);border-radius:18px;padding:14px 16px 14px;box-shadow:0 18px 40px -16px rgba(0,0,0,.7);opacity:0;transform:translateY(-10px);transition:opacity .4s,transform .5s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.leg.show{opacity:1;transform:none;pointer-events:auto}
+.leg .row{display:flex;align-items:center;gap:12px}
+.leg .ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none}
+.leg .ic svg{width:24px;height:24px}
+.leg .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--teal)}
+.leg h3{font-size:21px;margin-top:1px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.fact{background:#123B4F;border-radius:10px;padding:6px 10px;font-size:14px;line-height:1.3}
+.fact b{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mist);font-weight:700}
+.howto{margin-top:10px;font-size:13.5px;color:#E3EEEC;border-left:3px solid #E8B04A;padding:2px 0 2px 10px}
+.howto b{color:#F4EEE2}
+.legsteps{display:flex;gap:6px;margin-top:10px}
+.legsteps i{height:4px;flex:1;border-radius:2px;background:#2A5568}
+.legsteps i.on{background:var(--coral)}
+.legsteps i.done{background:#FFB38A}
 
-/* phu quoc + sen */
-.feature{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
-.frame{margin:0;position:relative;border-radius:24px;overflow:hidden;aspect-ratio:5/4;background:#0B2A3A;box-shadow:0 20px 50px -24px rgba(6,22,31,.55)}
-.frame svg{position:absolute;inset:0;width:100%;height:100%;transform:scale(1.1);transition:transform 1.6s cubic-bezier(.2,.7,.2,1)}
-.in .frame svg,.frame.in svg{transform:scale(1)}
-.lead{color:var(--body);font-size:18px;margin:12px 0 16px}
-.must{margin:0 0 18px;padding-left:22px}
-.must li{margin-bottom:6px}
-.how{font-size:15px;background:var(--chip);padding:14px 18px;border-radius:14px}
+/* vehicle + pins */
+.veh{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--c);border:3px solid #F4EEE2;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.veh svg{width:26px;height:26px}
+.pinw{display:flex;align-items:center;gap:6px;cursor:pointer}
+.pin{width:16px;height:16px;border-radius:50%;background:var(--coral);border:3px solid #F4EEE2;flex:none}
+.pin.now{background:var(--teal);animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(60,207,192,.7)}100%{box-shadow:0 0 0 18px rgba(60,207,192,0)}}
+.plab{background:rgba(11,42,58,.9);color:#F4EEE2;border-radius:8px;font:700 12px 'DM Sans',Arial;padding:3px 8px;white-space:nowrap;display:none}
+.pinw.now .plab{display:block}
 
-/* coast */
-.coast{background:#0B2A3A;color:#F4EEE2;--card:#123345;--body:#BFD8D5;--chip:#173E52;--coral:#FF9A76}
-.coast-head{max-width:1240px;margin:0 auto 36px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.chips a{font-size:14px;text-decoration:none;padding:8px 14px;border-radius:999px;background:#173E52;color:#E3EEEC;min-height:40px;display:inline-flex;align-items:center}
-.coast-grid{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,64px)}
-.mapbox{position:sticky;top:72px;height:calc(100svh - 110px);display:flex;align-items:center}
-.map{width:100%;height:100%;max-height:820px}
-#route{transition:stroke-dashoffset .25s linear}
-#dots circle{transition:fill .3s,r .3s,stroke .3s}
-#dots circle.past{fill:#FFB38A}
-#dots circle.on{fill:#3CCFC0;stroke:#FFFFFF;r:13}
-#labels text{transition:fill .3s}
-#labels text.on{fill:#B8431E}
-.stops{display:flex;flex-direction:column;gap:clamp(70px,12vh,140px);padding:20px 0 60px}
-.stop .stxt{margin-top:22px}
-.stop h3{color:#F4EEE2}
-.pill{position:fixed;left:50%;top:12px;transform:translate(-50%,-80px);z-index:5;background:#FF7A50;color:#0E2A38;font-weight:700;font-size:14px;padding:9px 16px;border-radius:999px;white-space:nowrap;transition:transform .35s;box-shadow:0 8px 24px -10px rgba(0,0,0,.5)}
-.pill.show{transform:translate(-50%,0)}
+/* stop card */
+.card{position:fixed;left:max(2vw,14px);bottom:88px;z-index:9;width:min(420px,calc(100vw - 28px));background:var(--panel);border-radius:22px;overflow:hidden;box-shadow:0 24px 60px -20px rgba(0,0,0,.75);opacity:0;transform:translateY(24px);transition:opacity .5s,transform .6s cubic-bezier(.2,.7,.2,1);pointer-events:none;max-height:calc(100svh - 170px);display:flex;flex-direction:column}
+.card.show{opacity:1;transform:none;pointer-events:auto}
+.card figure{margin:0;position:relative;aspect-ratio:16/9;background:#173E52;flex:none;overflow:hidden}
+.card figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 10s ease-out both}
+@keyframes kb{from{transform:scale(1.14)}to{transform:scale(1)}}
+.card figcaption{position:absolute;right:8px;bottom:6px;font-size:10px}
+.card figcaption a{color:#F4EEE2;text-decoration:none;background:rgba(6,22,31,.6);padding:2px 6px;border-radius:5px}
+.card .body{padding:14px 20px 18px;overflow:auto}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin:0 0 2px}
+.hand{font-family:'Caveat',cursive;font-size:26px;color:#FF9A76;margin:0;transform:rotate(-2deg);transform-origin:left}
+.card h2{font-size:30px;margin:2px 0 8px}
+.card p.lead{color:var(--mist);margin:0 0 10px;font-size:15px}
+.card ul{margin:0;padding-left:20px;font-size:15px}
+.card li{margin-bottom:4px}
+.card .route{margin:12px 0 0;font-size:13px;color:#E3EEEC;background:#123B4F;border-radius:12px;padding:9px 12px}
 
-/* timeline */
-.tl{list-style:none;padding:0;margin:36px 0 0;position:relative}
-.tl:before{content:"";position:absolute;left:150px;top:6px;bottom:6px;width:2px;background:var(--line)}
-.tl li{display:grid;grid-template-columns:136px minmax(0,1fr) minmax(0,1fr);gap:28px;padding:12px 0;position:relative;align-items:baseline}
-.tl li:after{content:"";position:absolute;left:144px;top:22px;width:14px;height:14px;border-radius:50%;background:var(--coral)}
-.tl .d{font-weight:700;white-space:nowrap}
-.tl .p{font-family:'Oswald',Tahoma,sans-serif;font-size:20px;padding-left:6px}
-.tl .x{color:var(--body)}
+/* controls */
+.ctrl{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:999px;padding:8px;box-shadow:0 12px 30px -12px rgba(0,0,0,.6);max-width:calc(100vw - 20px)}
+.ctrl button{width:44px;height:44px;border-radius:50%;border:0;background:#173E52;color:var(--sand);display:grid;place-items:center;cursor:pointer;flex:none}
+.ctrl button.play{background:var(--coral);color:#0E2A38;width:52px;height:52px}
+.ctrl button svg{width:20px;height:20px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.dots{display:flex;gap:5px;padding:0 6px;overflow-x:auto;scrollbar-width:none}
+.dots button{width:12px;height:12px;min-width:12px;padding:0;border-radius:50%;background:#3F5F70}
+.dots button.done{background:#FFB38A}
+.dots button.on{background:var(--teal);transform:scale(1.35)}
+.ctrl .speed{white-space:nowrap;width:auto;font:700 13px 'DM Sans',Arial;color:var(--mist);background:#173E52;border:0;border-radius:999px;padding:0 12px;height:36px;cursor:pointer}
 
-/* cards */
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:36px}
-.card{background:var(--card);border-radius:20px;padding:24px}
-.card .big{font-family:'Oswald',Tahoma,sans-serif;font-size:24px;color:var(--coral);margin-bottom:4px}
-.card h3{font-size:22px;margin-bottom:8px}
-.card p{color:var(--body);font-size:16px}
-.note{color:var(--body);font-size:15px;margin-top:22px;max-width:760px}
+/* intro */
+.intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;padding:24px;background:#06161F;transition:opacity .9s}
+.intro.hide{opacity:0;pointer-events:none}
+.intro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;animation:kb 20s ease-out both}
+.intro .in{position:relative;max-width:760px}
+.intro h1{font-size:clamp(60px,12vw,140px);letter-spacing:.01em;margin:6px 0 12px}
+.intro p{color:#F7DCC8;font-size:clamp(16px,2.2vw,20px);margin:0 auto;max-width:600px}
+.intro .eyebrow{color:#FFD7A8;font-size:14px}
+.start{margin-top:26px;border:0;cursor:pointer;background:var(--coral);color:#0E2A38;font:700 18px 'DM Sans',Arial;padding:16px 30px;border-radius:999px;min-height:54px}
+.intro .alt{display:inline-block;margin-top:14px;color:#F4EEE2;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin-top:22px;font-size:14px;color:var(--mist)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.fine{font-size:12px!important;color:#BFD8D5!important;margin-top:16px!important}
 
-/* end */
-.end{position:relative;min-height:80svh;display:grid;place-items:center;text-align:center;overflow:hidden;background:#06161F;color:#F4EEE2;padding:80px 18px}
-.end-art{position:absolute;inset:0;width:100%;height:100%}
-.end .in-txt{position:relative;z-index:1}
-.end h2{font-size:clamp(54px,10vw,128px)}
-.end p{color:#BFD8D5;font-size:19px;margin-top:14px}
-footer{background:#06161F;color:#8FA3AD;font-size:14px;padding:28px max(5vw,18px) 40px}
-footer a{color:#BFD8D5}
-footer ul{padding-left:18px;margin:8px 0 0;columns:2;column-gap:40px}
-
-
-/* photos */
-.frame img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.1);transition:transform 1.6s cubic-bezier(.2,.7,.2,1)}
-.in .frame img.ph,.frame.in img.ph{transform:scale(1)}
-figcaption{position:absolute;right:10px;bottom:8px;z-index:2;font-size:11px;line-height:1.2;max-width:80%;text-align:right}
-figcaption a{color:#F4EEE2;text-decoration:none;background:rgba(6,22,31,.55);padding:3px 7px;border-radius:6px;display:inline-block}
-.hero-ph,.end-ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 18s ease-out both}
-.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,22,31,.78),rgba(6,22,31,.35) 55%,rgba(6,22,31,.1)),linear-gradient(0deg,rgba(6,22,31,.55),transparent 40%)}
-.end .shade{background:rgba(6,22,31,.55)}
-.hero figcaption,.end figcaption{z-index:3;right:14px;bottom:12px}
-.extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:12px;margin-top:16px}
-.mini{margin:0;position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#173E52}
-.mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.mini figcaption{font-size:10px;right:6px;bottom:5px}
-.mini:has(img[src]) {}
-
-/* reveal */
-.js .reveal{opacity:0;transform:translateY(40px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
-.js .reveal.in{opacity:1;transform:none}
-
-@media(max-width:900px){
-.legs{grid-template-columns:repeat(2,minmax(0,1fr))}
-.coast-grid{grid-template-columns:minmax(0,1fr)}
-.mapbox{position:relative;top:0;height:auto}
-.map{height:auto;aspect-ratio:9/8}
-.feature{grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px){
+.ctrl .speed{display:none}
+.brand{display:none}
+.leg{top:60px;left:10px;right:10px;width:auto;padding:12px 14px}
+.leg h3{font-size:18px}
+.fact{font-size:13px}
+.howto{font-size:12.5px}
+.card{left:10px;right:10px;width:auto;bottom:80px;max-height:44svh}
+.card figure{aspect-ratio:21/9}
+.card h2{font-size:24px}
+.card ul{font-size:14px}
+.speed{display:none}
+.maplibregl-ctrl-bottom-right{bottom:70px}
 }
-@media(max-width:600px){
-.legs{grid-template-columns:minmax(0,1fr)}
-.tl:before{left:7px}
-.tl li{grid-template-columns:minmax(0,1fr);gap:2px;padding:10px 0 10px 30px}
-.tl li:after{left:1px;top:18px}
-.tl .p{padding-left:0}
-footer ul{columns:1}
-}
-@media(prefers-reduced-motion:reduce){
-.hero-ph,.end-ph{animation:none}.frame img.ph{transform:none;transition:none}
-html{scroll-behavior:auto}
-.hero-art,.hero-txt>*{animation:none}
-.js .reveal{opacity:1;transform:none;transition:none}
-.frame svg{transform:none;transition:none}
-}
+@media(prefers-reduced-motion:reduce){.card figure img,.intro img,.pin.now{animation:none}}
 </style>
 </head>
 <body>
-<div class="pill" id="pill" aria-live="polite"></div>
+<div id="map" role="region" aria-label="Karta som visar resan"></div>
 
-<header class="hero">
-<svg class="hero-art" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: solnedgång över havet med palmer">
-<defs>
-<linearGradient id="cs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B2A3A"/><stop offset=".45" stop-color="#5B3554"/><stop offset=".78" stop-color="#E0664A"/><stop offset="1" stop-color="#FFB36B"/></linearGradient>
-<linearGradient id="cw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E77A52"/><stop offset=".25" stop-color="#2D5C6E"/><stop offset="1" stop-color="#071C27"/></linearGradient>
-<radialGradient id="cg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE7B0" stop-opacity=".9"/><stop offset="1" stop-color="#FFB36B" stop-opacity="0"/></radialGradient>
-<g id="palm"><path d="M0 0C14-130 40-280 92-410L110-404C64-276 36-128 24 0Z" fill="#071820"/><g fill="#071820"><path d="M100-406C170-470 270-460 330-380C260-420 180-420 104-392Z"/><path d="M100-406C150-500 250-530 320-500C240-490 170-460 108-396Z"/><path d="M100-406C40-480-60-480-120-410C-50-440 30-430 96-394Z"/><path d="M100-406C60-500-20-540-90-520C-10-500 50-470 94-398Z"/><path d="M100-406C130-440 160-330 140-270C130-330 120-370 98-396Z"/><path d="M100-406C70-420 20-330 30-260C50-330 70-370 104-396Z"/></g></g>
-</defs>
-<rect width="1920" height="1080" fill="url(#cs)"/>
-<g fill="#FFF4DC"><circle cx="300" cy="90" r="2"/><circle cx="620" cy="150" r="1.6"/><circle cx="980" cy="70" r="2.2"/><circle cx="1250" cy="130" r="1.5"/><circle cx="1500" cy="60" r="2"/><circle cx="1760" cy="160" r="1.7"/><circle cx="820" cy="240" r="1.4"/><circle cx="1650" cy="280" r="1.3"/></g>
-<circle cx="1360" cy="760" r="360" fill="url(#cg)"/>
-<circle cx="1360" cy="760" r="150" fill="#FFD58A"/>
-<rect y="760" width="1920" height="320" fill="url(#cw)"/>
-<g stroke="#FFD58A" stroke-linecap="round" opacity=".75"><path d="M1230 790H1490" stroke-width="6"/><path d="M1270 820H1450" stroke-width="5"/><path d="M1300 852H1420" stroke-width="4"/><path d="M1330 888H1390" stroke-width="3"/></g>
-<g stroke="#F4EEE2" stroke-width="2" fill="none" opacity=".25"><path d="M0 930Q240 912 480 930T960 930T1440 930T1920 930"/><path d="M0 990Q240 972 480 990T960 990T1440 990T1920 990"/></g>
-<path d="M1500 1080C1560 1010 1700 990 1920 1000V1080Z" fill="#06151D"/>
-<use href="#palm" transform="translate(1660 1060) scale(1.35)"/>
-<use href="#palm" transform="translate(1820 1070) scale(-1.05 1.05)"/>
-<path d="M1580 520l14-6 14 6-14-3z M1640 470l11-5 11 5-11-2z" fill="#0B1E28"/>
-</svg>
-<img class="hero-ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Hill_Inlet_at_the_end_of_Whitehaven_Beach_in_the_Whitsundays.JPG?width=2400" alt="Hill Inlet och Whitehaven Beach från ovan" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Hill_Inlet_at_the_end_of_Whitehaven_Beach_in_the_Whitsundays.JPG" target="_blank" rel="noopener">Foto: Isderion · Wikimedia Commons</a></figcaption>
-<div class="shade"></div>
-<div class="hero-txt">
-<p class="eyebrow">31 dec 2026 → mars 2027</p>
+<div class="top">
+<span class="brand">Down Under 2027</span>
+<span class="sp"></span>
+<a class="pill" href="plan.html">Hela planen</a>
+<button class="pill" id="layers" type="button">Karta</button>
+</div>
+
+<section class="leg" id="leg" aria-live="polite">
+<div class="row"><span class="ic" id="lIc"></span><div><p class="k" id="lKind"></p><h3 id="lTitle"></h3></div></div>
+<div class="facts" id="lFacts"></div>
+<p class="howto" id="lHow"></p>
+<div class="legsteps" id="lSteps"></div>
+</section>
+
+<article class="card" id="card" aria-live="polite">
+<figure><img id="cImg" alt=""><figcaption><a id="cCred" target="_blank" rel="noopener"></a></figcaption></figure>
+<div class="body">
+<p class="eyebrow" id="cEye"></p>
+<p class="hand" id="cHand"></p>
+<h2 id="cTitle"></h2>
+<p class="lead" id="cLead"></p>
+<ul id="cMust"></ul>
+<p class="route" id="cRoute"></p>
+</div>
+</article>
+
+<nav class="ctrl" aria-label="Styr resan">
+<button type="button" id="prev" aria-label="Föregående stopp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+<button type="button" id="play" class="play" aria-label="Spela"><svg viewBox="0 0 24 24" fill="currentColor" id="playIc"><path d="M7 5v14l12-7z"/></svg></button>
+<button type="button" id="next" aria-label="Nästa stopp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+<div class="dots" id="dots"></div>
+<button type="button" class="speed" id="speed" aria-label="Tempo">Tempo: lugnt</button>
+</nav>
+
+<div class="intro" id="intro">
+<img alt="" src="https://commons.wikimedia.org/wiki/Special:FilePath/Hill_Inlet_at_the_end_of_Whitehaven_Beach_in_the_Whitsundays.JPG?width=2000" onerror="this.remove()">
+<div class="in">
+<p class="eyebrow">31 dec 2026 → 26 feb 2027</p>
 <h1>Down Under</h1>
-<p class="sub">En vecka strand i Vietnam, sen sju veckor längs Australiens östkust – djungel, dykvecka på revet, öar, surf och vin. Hemma igen innan mars.</p>
-<a class="cta" href="resan.html">▶ Se resan på kartan</a> <a class="cta ghost" href="#resan">Läs planen ↓</a>
-</div>
-</header>
-
-<section class="band" id="resan"><div class="wrap">
-<p class="eyebrow">Resan i stora drag</p>
-<h2>Från snö till korallrev</h2>
-<div class="legs">
-<div class="leg reveal"><p class="when">31 dec</p><h3>Arlanda ✈</h3><p>Avresa på nyårsafton – ofta billigare flyg.</p></div>
-<div class="leg reveal"><p class="when">1–7 jan</p><h3>Phu Quoc</h3><p>6 nätter strand, sol och street food i torrsäsong.</p></div>
-<div class="leg au reveal"><p class="when">8 jan – 25 feb</p><h3>Östkusten</h3><p>7 veckor: Daintree, dykvecka, öarna, Brisbane, Byron och Sydney.</p></div>
-<div class="leg q reveal"><p class="when">25–26 feb</p><h3>Hem ✈</h3><p>Sydney → Arlanda, hemma innan ledigheten tar slut.</p></div>
-</div>
-<div class="stats">
-<div class="stat reveal"><p class="n" data-to="8">8</p><p class="l">veckor jan–feb</p></div>
-<div class="stat reveal"><p class="n" data-to="12">12</p><p class="l">stopp i Australien</p></div>
-<div class="stat reveal"><p class="n" data-to="2500" data-pre="≈ ">≈ 2 500</p><p class="l">km kust Cairns → Sydney</p></div>
-<div class="stat reveal"><p class="n" data-to="9">9</p><p class="l">dyk under dykveckan</p></div>
-</div>
-</div></section>
-
-<section class="band" id="phuquoc" style="padding-top:0"><div class="wrap feature">
-<figure class="frame reveal"><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: tropisk strand i solnedgång med palm och longtail-båt">
-<defs>
-<linearGradient id="pqs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6B98A"/><stop offset=".6" stop-color="#FF8A5B"/><stop offset="1" stop-color="#FFC48A"/></linearGradient>
-<linearGradient id="pqw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FC1B6"/><stop offset="1" stop-color="#0E7C8C"/></linearGradient>
-<g id="pqpalm"><path d="M0 0C14-130 40-280 92-410L110-404C64-276 36-128 24 0Z" fill="#2B3A2E"/><g fill="#3D6B45"><path d="M100-406C170-470 270-460 330-380C260-420 180-420 104-392Z"/><path d="M100-406C150-500 250-530 320-500C240-490 170-460 108-396Z"/><path d="M100-406C40-480-60-480-120-410C-50-440 30-430 96-394Z"/><path d="M100-406C60-500-20-540-90-520C-10-500 50-470 94-398Z"/><path d="M100-406C130-440 160-330 140-270C130-330 120-370 98-396Z"/></g></g>
-</defs>
-<rect width="900" height="1080" fill="url(#pqs)"/>
-<circle cx="520" cy="560" r="110" fill="#FFE6A8"/>
-<path d="M0 520Q120 470 240 530L300 560H0Z" fill="#C98A6A" opacity=".6"/>
-<rect y="600" width="900" height="300" fill="url(#pqw)"/>
-<g stroke="#FFF2D6" stroke-linecap="round" opacity=".7"><path d="M440 640H600" stroke-width="5"/><path d="M470 672H570" stroke-width="4"/></g>
-<path d="M0 840Q300 790 900 820V1080H0Z" fill="#F3E1BF"/>
-<path d="M0 840Q300 790 900 820" fill="none" stroke="#FFFFFF" stroke-width="6" opacity=".8"/>
-<g transform="translate(170 720)"><path d="M0 0H190L170 26H24Z" fill="#7A3B2A"/><path d="M190 0L220-28" stroke="#7A3B2A" stroke-width="6"/><path d="M60 0V-60M60-60L120-12" stroke="#5C2C20" stroke-width="3" fill="none"/></g>
-<use href="#pqpalm" transform="translate(800 1080) scale(-1.45 1.45)"/>
-<ellipse cx="300" cy="960" rx="70" ry="10" fill="#E0C79E"/>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Star_Beach_%28B%C3%A3i_Sao%29.jpg?width=1600" alt="Sao Beach på Phu Quoc" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Star_Beach_%28B%C3%A3i_Sao%29.jpg" target="_blank" rel="noopener">Foto · Wikimedia Commons</a></figcaption></figure>
-<div class="reveal">
-<p class="eyebrow">Asienstopp · 1–7 jan · 6 nätter</p>
-<p class="hand">Strand först!</p>
-<h2>Phu Quoc, Vietnam</h2>
-<p class="lead">Januari är högsäsong: torrt, lugnt hav och runt 25–30 grader. En mjuk landning efter mörka Stockholm – och bättre väder än Bali i regnperioden.</p>
-<ul class="must"><li>Sao Beach – vit sand och turkost vatten</li><li>Linbanan över havet till Hon Thom</li><li>Båttur och snorkling bland An Thoi-öarna</li><li>Solnedgång i Sunset Town, nattmarknaden i Duong Dong</li><li>Pepparfarmer och fisksåsdestillerier</li></ul>
-<p class="how"><b>Vidare:</b> Phu Quoc → Singapore → Cairns. Singapore Airlines flyger Singapore–Cairns dagligen från december 2026.</p>
-<div class="extras"><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Beautiful_beach_on_Phu_Quoc_island_Vietnam_%2839543775721%29.jpg?width=900" alt="Strand på Phu Quoc" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Beautiful_beach_on_Phu_Quoc_island_Vietnam_%2839543775721%29.jpg" target="_blank" rel="noopener">Foto: dronepicr · Wikimedia Commons</a></figcaption></figure></div>
-</div>
-</div></section>
-
-<section class="band coast" id="kusten">
-<div class="coast-head">
-<p class="eyebrow">Östkusten · 8 jan – 25 feb</p>
-<h2>Norr → söder, stopp för stopp</h2>
-<p class="intro">Scrolla så ritar vi rutten. Från Cairns först norrut till Daintrees djungel, sen en hel dykvecka på revet. Därefter söderut via öarna, Brisbane och Byron till Sydney – med avstickare till Blue Mountains och Hunter Valley.</p>
-<nav class="chips" aria-label="Hoppa till stopp"><a href="resan.html" style="background:#FF7A50;color:#0E2A38;font-weight:700">▶ Spela resan på kartan</a><a href="#daintree">1. Cairns &amp; Daintree</a><a href="#dyk">2. Dykvecka på revet</a><a href="#magnetic">3. Magnetic Island</a><a href="#whitsundays">4. Airlie Beach &amp; Whitsundays</a><a href="#ladyelliot">5. Agnes Water &amp; Lady Elliot Island</a><a href="#kgari">6. K’gari (Fraser Island)</a><a href="#noosa">7. Noosa</a><a href="#brisbane">8. Brisbane</a><a href="#byron">9. Gold Coast &amp; Byron Bay</a><a href="#sydney">10. Sydney – stad &amp; surf</a><a href="#bluemts">11. Blue Mountains</a><a href="#hunter">12. Hunter Valley – vinprovning</a></nav>
-</div>
-<div class="coast-grid">
-<div class="mapbox"><svg class="map" viewBox="0 0 900 800" aria-label="Karta över Australien med rutten längs östkusten från Daintree och Cairns till Sydney, Blue Mountains och Hunter Valley, tolv numrerade stopp">
-<path d="M298 108L376 75L430 60L498 70L470 132L560 187L575 120L590 77L610 37L630 90L664 143L676 174L696 227L734 249L744 266L776 310L798 334L816 359L822 383L822 407L828 418L832 431L822 469L818 493L784 548L774 572L758 627L688 662L658 634L630 656L580 610L530 572L516 528L500 560L476 568L430 520L380 495L338 499L260 520L198 548L118 572L62 559L76 506L52 436L30 374L40 282L90 262L132 249L204 198L240 161Z" fill="#E9DDC6" stroke="#F4EEE2" stroke-width="3" stroke-linejoin="round"/>
-<path d="M654 697L726 702L720 752L680 761L660 726Z" fill="#E9DDC6"/>
-<ellipse cx="832" cy="352" rx="5" ry="15" fill="#E9DDC6" transform="rotate(15 832 352)"/>
-<path d="M470 0Q560 60 676 174" fill="none" stroke="#3CCFC0" stroke-width="3" stroke-dasharray="10 10"/>
-<text x="440" y="26" font-family="DM Sans, Arial" font-size="20" fill="#3CCFC0" text-anchor="end">✈ från Phu Quoc via Singapore</text>
-<path id="route" d="M669 157 L676 174 L697 223 L734 248 L798 334 L817 359 L822 383 L821 406 L832 432 L784 549 L766 546 L786 523" fill="none" stroke="#FF7A50" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="1000"/>
-<g id="dots" fill="#FF7A50" stroke="#F4EEE2" stroke-width="3"><circle cx="669" cy="157" r="8"/><circle cx="676" cy="174" r="8"/><circle cx="697" cy="223" r="8"/><circle cx="734" cy="248" r="8"/><circle cx="798" cy="334" r="8"/><circle cx="817" cy="359" r="8"/><circle cx="822" cy="383" r="8"/><circle cx="821" cy="406" r="8"/><circle cx="832" cy="432" r="8"/><circle cx="784" cy="549" r="8"/><circle cx="766" cy="546" r="8"/><circle cx="786" cy="523" r="8"/></g>
-<g id="labels" font-family="DM Sans, Arial" font-size="20" font-weight="700" fill="#0E2A38" text-anchor="end" stroke="#E9DDC6" stroke-width="5" paint-order="stroke"><text x="653" y="152">1 Cairns &amp; Daintree</text><text x="660" y="181">2 Dykvecka</text><text x="681" y="228">3 Magnetic Island</text><text x="718" y="258">4 Airlie &amp; Whitsundays</text><text x="782" y="330">5 Agnes Water &amp; Lady Elliot</text><text x="801" y="360">6 K’gari &amp; Hervey Bay</text><text x="806" y="389">7 Noosa</text><text x="805" y="414">8 Brisbane</text><text x="816" y="442">9 Gold Coast &amp; Byron Bay</text><text x="772" y="562">10 Sydney</text><text x="748" y="584">11 Blue Mts</text><text x="770" y="519">12 Hunter Valley</text></g>
-<g font-family="Oswald, Tahoma" font-size="30" fill="#8C7A5E" opacity=".7"><text x="300" y="380">AUSTRALIEN</text></g>
-</svg></div>
-<div class="stops">
-<article class="stop reveal" id="daintree" data-i="0">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: fallskärm över en tropisk ö med granitklippor och turkost hav">
-<defs>
-<linearGradient id="ms" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5FB7E5"/><stop offset="1" stop-color="#CDEBF2"/></linearGradient>
-<linearGradient id="mw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2BB3B1"/><stop offset="1" stop-color="#127A8A"/></linearGradient>
-</defs>
-<rect width="900" height="1080" fill="url(#ms)"/>
-<g fill="#FFFFFF" opacity=".85"><ellipse cx="160" cy="180" rx="90" ry="26"/><ellipse cx="220" cy="164" rx="60" ry="26"/><ellipse cx="700" cy="120" rx="80" ry="22"/></g>
-<g transform="translate(560 230)"><path d="M-110 0Q0-110 110 0Q55-18 0-12Q-55-18-110 0Z" fill="#FF7A50"/><path d="M-110 0Q0-110 110 0" fill="none" stroke="#B8431E" stroke-width="4"/><path d="M-36-56Q0-98 36-56" fill="none" stroke="#FFC94A" stroke-width="18"/><g stroke="#0E2A38" stroke-width="2"><path d="M-110 0L-6 150M110 0L6 150M-36-8L-2 150M36-8L2 150"/></g><circle cy="160" r="12" fill="#0E2A38"/><path d="M-14 172L14 172L8 214L-8 214Z" fill="#0E2A38"/></g>
-<path d="M0 640Q200 470 420 560Q520 520 600 600V700H0Z" fill="#2F6B4F"/>
-<path d="M0 660Q160 560 320 620L360 700H0Z" fill="#3E8A5E"/>
-<rect y="690" width="900" height="390" fill="url(#mw)"/>
-<g stroke="#E8FBFA" stroke-width="3" opacity=".5" fill="none"><path d="M560 760Q620 750 680 760"/><path d="M640 820Q720 808 800 820"/><path d="M420 900Q500 888 580 900"/></g>
-<path d="M0 840Q140 790 300 830L340 1080H0Z" fill="#F3E1BF"/>
-<g fill="#C9A27E"><path d="M520 1080Q510 930 620 900Q760 880 820 960Q880 1040 860 1080Z"/><path d="M640 1080Q650 990 730 980Q800 990 800 1080Z" fill="#B48C68"/><path d="M380 1080Q390 1000 460 990Q530 1000 540 1080Z" fill="#D8B48E"/></g>
-<g stroke="#2F6B4F" stroke-width="8" stroke-linecap="round"><path d="M150 860V700"/></g>
-<g fill="#4F9A63"><ellipse cx="150" cy="690" rx="70" ry="40"/><ellipse cx="110" cy="720" rx="46" ry="28"/><ellipse cx="196" cy="716" rx="50" ry="28"/></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Cape_tribulation.jpg?width=1600" alt="Cape Tribulation, där regnskogen möter havet" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Cape_tribulation.jpg" target="_blank" rel="noopener">Foto · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 1 · 8–12 jan · 4 nätter</p>
-<p class="hand">Djungeltrek!</p>
-<h3>Cairns &amp; Daintree</h3>
-<p class="lead">Vi börjar norrut i Daintree, världens äldsta tropiska regnskog, där djungeln går ända ner till revet vid Cape Tribulation.</p>
-<ul class="must"><li>Krokodilspaning på Daintree River-kryssning</li><li>Guidad djungeltrek i smågrupp med en biolog</li><li>Mount Sorrow Ridge – 7 km tur och retur, tuff klättring till 680 m med utsikt över kusten</li><li>Nattvandring i regnskogen med ficklampa</li><li>Bada i Mossman Gorge</li></ul>
-<p class="how"><b>Tips:</b> bo 2 nätter vid Cape Tribulation. Mount Sorrow är bara för vana vandrare – starta tidigt och var tillbaka före mörkret.</p>
-<div class="extras"><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Mossman_River_and_Gorge.JPG?width=900" alt="Mossman Gorge" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Mossman_River_and_Gorge.JPG" target="_blank" rel="noopener">Foto: Photnart · Wikimedia Commons</a></figcaption></figure><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Daintree_River%2C_North_Queensland.jpg?width=900" alt="Daintree River" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Daintree_River%2C_North_Queensland.jpg" target="_blank" rel="noopener">Foto · Wikimedia Commons</a></figcaption></figure></div>
-</div></article>
-<article class="stop reveal" id="dyk" data-i="1">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: korallrev under vattnet med fiskar och en havssköldpadda">
-<defs>
-<linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A8FA8"/><stop offset=".55" stop-color="#0D4F6B"/><stop offset="1" stop-color="#062231"/></linearGradient>
-<g id="fish"><path d="M0 0Q20-14 40 0Q20 14 0 0Z"/><path d="M38 0L54-10V10Z"/></g>
-</defs>
-<rect width="900" height="1080" fill="url(#cr)"/>
-<g fill="#FFFFFF" opacity=".08"><path d="M200 0H280L120 1080H60Z"/><path d="M460 0H520L420 1080H340Z"/><path d="M700 0H760L760 1080H660Z"/></g>
-<path d="M0 30Q110 10 225 30T450 30T675 30T900 30" fill="none" stroke="#BFEFF5" stroke-width="3" opacity=".35"/>
-<g transform="translate(470 360) rotate(-12)"><ellipse rx="110" ry="70" fill="#6E8F4F"/><ellipse rx="80" ry="48" fill="#8DAA5E"/><g stroke="#5A7640" stroke-width="5" fill="none"><path d="M-40-40L0 0L40-40M-40 40L0 0L40 40"/></g><ellipse cx="128" cy="-6" rx="34" ry="24" fill="#9DB46D"/><circle cx="142" cy="-12" r="5" fill="#062231"/><path d="M40-60Q110-140 160-120Q100-90 70-50Z" fill="#7F9D58"/><path d="M40 60Q100 130 140 116Q96 90 70 50Z" fill="#7F9D58"/><path d="M-70-50Q-110-90-140-70Q-110-50-90-34Z" fill="#7F9D58"/><path d="M-70 50Q-110 90-140 70Q-110 50-90 34Z" fill="#7F9D58"/></g>
-<g fill="#FFC94A"><use href="#fish" transform="translate(150 560)"/><use href="#fish" transform="translate(205 590) scale(.8)"/><use href="#fish" transform="translate(120 620) scale(.9)"/><use href="#fish" transform="translate(190 650) scale(.7)"/></g>
-<g fill="#FF7A50"><use href="#fish" transform="translate(700 620) scale(-1.2 1.2)"/><use href="#fish" transform="translate(760 660) scale(-.9 .9)"/></g>
-<g fill="#3CCFC0"><use href="#fish" transform="translate(600 220) scale(-.8 .8)"/><use href="#fish" transform="translate(640 250) scale(-.6 .6)"/></g>
-<path d="M0 860Q120 800 240 850T480 840T720 830T900 850V1080H0Z" fill="#0A2E3E"/>
-<g stroke-linecap="round" fill="none">
-<path d="M120 1000V900M120 940L80 880M120 920L160 860M80 880L60 840M160 860L180 820" stroke="#FF7A50" stroke-width="16"/>
-<path d="M330 1010V930M330 950L300 890M330 940L370 880" stroke="#F2A0C0" stroke-width="14"/>
-<path d="M620 1000V900M620 930L580 860M620 920L670 870M670 870L690 830" stroke="#FFC94A" stroke-width="16"/>
-<path d="M800 1010V940M800 960L770 910M800 950L840 900" stroke="#FF7A50" stroke-width="12"/>
-</g>
-<g fill="#E86A8E"><ellipse cx="470" cy="990" rx="80" ry="50"/><ellipse cx="230" cy="1020" rx="60" ry="34" fill="#9B6BC2"/><ellipse cx="720" cy="1030" rx="70" ry="38" fill="#2E9E94"/></g>
-<g fill="none" stroke="#BFEFF5" stroke-width="3" opacity=".55"><circle cx="560" cy="260" r="8"/><circle cx="575" cy="215" r="6"/><circle cx="566" cy="180" r="4"/><circle cx="260" cy="420" r="7"/><circle cx="270" cy="380" r="5"/></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Coral_Outcrop_Flynn_Reef.jpg?width=1600" alt="Koraller på Flynn Reef utanför Cairns" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Coral_Outcrop_Flynn_Reef.jpg" target="_blank" rel="noopener">Foto: Toby Hudson · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 2 · 12–18 jan · 6 nätter</p>
-<p class="hand">Bli certifierade dykare</p>
-<h3>Dykvecka på revet</h3>
-<p class="lead">En hel vecka under vattnet från Cairns: två dagar teori och pool, sen tre dagar och två nätter på en dykbåt ute på Outer Reef.</p>
-<ul class="must"><li>PADI Open Water – upp till 9 dyk, varav ett nattdyk</li><li>Sova på liveaboard-båten ute på revet</li><li>Redan certifierade? Ta Advanced Open Water ombord i stället</li><li>Vila-dagar: Kuranda med Skyrail och Esplanade-lagunen i Cairns</li></ul>
-<p class="how"><b>Pris:</b> 5 dagar inkl. 2 nätter ombord från ca 1 360 AUD/person (Divers Den, 2026). Fyll i dykhälsoformuläret innan – vissa sjukdomar kräver läkarintyg. Flyg inte samma dag som sista dyket.</p>
-<div class="extras"><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Great_Barrier_Reef_4.JPG?width=900" alt="Dykning på Stora barriärrevet" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Great_Barrier_Reef_4.JPG" target="_blank" rel="noopener">Foto: Cookaa · Wikimedia Commons</a></figcaption></figure><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Clownfish%2C_Great_Barrier_Reef%2C_Cairns%2C_Australia.jpg?width=900" alt="Clownfisk på revet" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Clownfish%2C_Great_Barrier_Reef%2C_Cairns%2C_Australia.jpg" target="_blank" rel="noopener">Foto: Leonard Low · Wikimedia Commons</a></figcaption></figure></div>
-</div></article>
-<article class="stop reveal" id="magnetic" data-i="2">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: fallskärm över en tropisk ö med granitklippor och turkost hav">
-<defs>
-<linearGradient id="ms" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5FB7E5"/><stop offset="1" stop-color="#CDEBF2"/></linearGradient>
-<linearGradient id="mw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2BB3B1"/><stop offset="1" stop-color="#127A8A"/></linearGradient>
-</defs>
-<rect width="900" height="1080" fill="url(#ms)"/>
-<g fill="#FFFFFF" opacity=".85"><ellipse cx="160" cy="180" rx="90" ry="26"/><ellipse cx="220" cy="164" rx="60" ry="26"/><ellipse cx="700" cy="120" rx="80" ry="22"/></g>
-<g transform="translate(560 230)"><path d="M-110 0Q0-110 110 0Q55-18 0-12Q-55-18-110 0Z" fill="#FF7A50"/><path d="M-110 0Q0-110 110 0" fill="none" stroke="#B8431E" stroke-width="4"/><path d="M-36-56Q0-98 36-56" fill="none" stroke="#FFC94A" stroke-width="18"/><g stroke="#0E2A38" stroke-width="2"><path d="M-110 0L-6 150M110 0L6 150M-36-8L-2 150M36-8L2 150"/></g><circle cy="160" r="12" fill="#0E2A38"/><path d="M-14 172L14 172L8 214L-8 214Z" fill="#0E2A38"/></g>
-<path d="M0 640Q200 470 420 560Q520 520 600 600V700H0Z" fill="#2F6B4F"/>
-<path d="M0 660Q160 560 320 620L360 700H0Z" fill="#3E8A5E"/>
-<rect y="690" width="900" height="390" fill="url(#mw)"/>
-<g stroke="#E8FBFA" stroke-width="3" opacity=".5" fill="none"><path d="M560 760Q620 750 680 760"/><path d="M640 820Q720 808 800 820"/><path d="M420 900Q500 888 580 900"/></g>
-<path d="M0 840Q140 790 300 830L340 1080H0Z" fill="#F3E1BF"/>
-<g fill="#C9A27E"><path d="M520 1080Q510 930 620 900Q760 880 820 960Q880 1040 860 1080Z"/><path d="M640 1080Q650 990 730 980Q800 990 800 1080Z" fill="#B48C68"/><path d="M380 1080Q390 1000 460 990Q530 1000 540 1080Z" fill="#D8B48E"/></g>
-<g stroke="#2F6B4F" stroke-width="8" stroke-linecap="round"><path d="M150 860V700"/></g>
-<g fill="#4F9A63"><ellipse cx="150" cy="690" rx="70" ry="40"/><ellipse cx="110" cy="720" rx="46" ry="28"/><ellipse cx="196" cy="716" rx="50" ry="28"/></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Horseshoe_Bay_Stevage.jpg?width=1600" alt="Horseshoe Bay på Magnetic Island från Forts Walk" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Horseshoe_Bay_Stevage.jpg" target="_blank" rel="noopener">Foto: Stevage · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 3 · 18–21 jan · 3 nätter</p>
-<p class="hand">Koalor i träden</p>
-<h3>Magnetic Island</h3>
-<p class="lead">En kort färja från Townsville: granitklippor, lugna vikar och vilda koalor längs Forts Walk.</p>
-<ul class="must"><li>Forts Walk – spana efter koalor i eukalyptusträden</li><li>Solnedgång i Horseshoe Bay</li><li>Hyr en liten öppen bil och kör runt ön</li><li>Snorkla i Geoffrey Bay</li></ul>
-<p class="how"><b>Ta sig dit:</b> Greyhound Cairns → Townsville, sen färja (ca 20 min).</p>
-<div class="extras"><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/MagneticIslandNov022024_01.jpg?width=900" alt="Magnetic Island från ovan" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:MagneticIslandNov022024_01.jpg" target="_blank" rel="noopener">Foto: Hagai Agmon-Snir · Wikimedia Commons</a></figcaption></figure></div>
-</div></article>
-<article class="stop reveal" id="whitsundays" data-i="3">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: flygbild över virvlande vit sand och turkost vatten med en segelbåt">
-<rect width="900" height="1080" fill="#1FB2B0"/>
-<path d="M0 0H900V260Q700 200 560 300Q420 400 250 300Q120 230 0 300Z" fill="#2F6B4F"/>
-<path d="M0 0H600Q520 120 380 140Q200 160 0 120Z" fill="#3E8A5E"/>
-<g fill="#F8F4EA">
-<path d="M0 360Q200 300 380 420Q560 540 760 470Q860 440 900 460V540Q780 520 640 600Q460 700 280 580Q140 490 0 520Z"/>
-<path d="M120 760Q300 660 480 760Q640 850 900 760V840Q700 940 500 860Q320 790 120 860Z"/>
-<path d="M0 980Q200 920 420 990Q620 1050 900 990V1080H0Z"/>
-</g>
-<g fill="#7FE0D6" opacity=".8">
-<path d="M0 560Q160 520 300 610Q460 710 640 640Q780 590 900 600V680Q760 690 620 740Q440 810 280 720Q150 650 0 680Z"/>
-</g>
-<g fill="#0F7C86" opacity=".55"><path d="M0 860Q180 820 360 900Q520 960 700 920Q820 900 900 910V960Q760 960 600 1000Q420 1030 260 960Q120 900 0 930Z"/></g>
-<g stroke="#FFFFFF" stroke-width="3" opacity=".5" fill="none"><path d="M60 430Q240 380 400 490"/><path d="M500 610Q660 560 820 520"/></g>
-<g transform="translate(560 760)"><path d="M0 0L6-120L70-6Z" fill="#FFFFFF"/><path d="M-6-4L-4-90L-50-8Z" fill="#F4EEE2"/><path d="M-60 4H90L74 22H-44Z" fill="#0E2A38"/><path d="M-80 30Q10 40 110 30" stroke="#FFFFFF" stroke-width="3" fill="none" opacity=".7"/></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Whitehaven_Beach%2C_Whitsunday_Island%2C_Queensland.jpg?width=1600" alt="Whitehaven Beach" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Whitehaven_Beach%2C_Whitsunday_Island%2C_Queensland.jpg" target="_blank" rel="noopener">Foto: Slug69 · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 4 · 21–25 jan · 4 nätter</p>
-<p class="hand">Sova på båten!</p>
-<h3>Airlie Beach &amp; Whitsundays</h3>
-<p class="lead">74 öar i turkost vatten. På Whitehaven Beach är sanden så ren att den gnisslar under fötterna.</p>
-<ul class="must"><li>Segla 2 dagar / 2 nätter bland öarna</li><li>Utsikten över Hill Inlet – virvlarna av sand och hav</li><li>Snorkla på kantreven i marinparken</li><li>Lagunen och kvällslivet i Airlie Beach</li></ul>
-<p class="how"><b>Obs:</b> mitt i australiensiska sommarlovet – boka seglingen i god tid.</p>
-<div class="extras"><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Whitsunday_Island_-_Whitehaven_Beach_01.jpg?width=900" alt="Whitehaven Beach" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Whitsunday_Island_-_Whitehaven_Beach_01.jpg" target="_blank" rel="noopener">Foto: Damien Dempsey · Wikimedia Commons</a></figcaption></figure></div>
-</div></article>
-<article class="stop reveal" id="ladyelliot" data-i="4">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: en stor mantarocka och en havssköldpadda i klart blått vatten">
-<defs>
-<linearGradient id="le" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FB8D0"/><stop offset=".5" stop-color="#11607E"/><stop offset="1" stop-color="#05202E"/></linearGradient>
-</defs>
-<rect width="900" height="1080" fill="url(#le)"/>
-<g fill="#FFFFFF" opacity=".09"><path d="M300 0H380L180 1080H90Z"/><path d="M560 0H610L560 1080H470Z"/><path d="M760 0H830L900 900V1080H820Z"/></g>
-<path d="M0 40Q112 20 225 40T450 40T675 40T900 40" fill="none" stroke="#E0FAFF" stroke-width="4" opacity=".4"/>
-<g transform="translate(440 470) rotate(-14)">
-<path d="M0-60Q120-70 340-10Q200 10 110 40Q60 70 0 90Q-60 70-110 40Q-200 10-340-10Q-120-70 0-60Z" fill="#0A1C26"/>
-<path d="M-30-60Q-40-110-12-120Q-8-90 0-62Z M30-60Q40-110 12-120Q8-90 0-62Z" fill="#0A1C26"/>
-<path d="M0 90Q6 220-30 330" stroke="#0A1C26" stroke-width="8" fill="none" stroke-linecap="round"/>
-<path d="M-90 10Q0-6 90 10" stroke="#24485A" stroke-width="6" fill="none" opacity=".7"/>
-</g>
-<g transform="translate(220 820) rotate(10)"><ellipse rx="70" ry="44" fill="#6E8F4F"/><ellipse rx="50" ry="30" fill="#8DAA5E"/><ellipse cx="82" cy="-4" rx="22" ry="15" fill="#9DB46D"/><path d="M30-36Q70-90 100-80Q66-60 50-30Z" fill="#7F9D58"/><path d="M30 36Q66 84 92 76Q62 58 50 30Z" fill="#7F9D58"/><path d="M-50-30Q-80-56-96-44Q-76-30-62-20Z" fill="#7F9D58"/></g>
-<g fill="none" stroke="#E0FAFF" stroke-width="3" opacity=".5"><circle cx="300" cy="760" r="7"/><circle cx="310" cy="720" r="5"/><circle cx="302" cy="690" r="3"/></g>
-<path d="M0 1000Q150 960 300 990T600 980T900 990V1080H0Z" fill="#EADFC8" opacity=".9"/>
-<g fill="#FF7A50"><circle cx="620" cy="1010" r="16"/><circle cx="660" cy="1020" r="10"/><circle cx="120" cy="1030" r="12"/></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Lady_Elliot_Island_SVII.jpg?width=1600" alt="Korallrevet vid Lady Elliot Island, över och under ytan" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Lady_Elliot_Island_SVII.jpg" target="_blank" rel="noopener">Foto: Underwater Earth / Catlin Seaview Survey · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 5 · 25–28 jan · 3 nätter</p>
-<p class="hand">Simma med mantor</p>
-<h3>Agnes Water &amp; Lady Elliot Island</h3>
-<p class="lead">Revets sydligaste korallö kallas mantornas hem. I januari kläcks sköldpaddsungarna – och ön ligger långt från maneterna i norr.</p>
-<ul class="must"><li>Dyka med mantor och havssköldpaddor – perfekt efter dykveckan</li><li>Kvällstur: sköldpaddor som lägger ägg på stranden</li><li>Surflektion i Agnes Water</li><li>Solnedgång i Town of 1770</li></ul>
-<p class="how"><b>Obs:</b> 26 jan är Australia Day – boka flyget ut till ön tidigt. Bagagegräns 15 kg.</p>
-<div class="extras"><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Lady_Elliot_Island.jpg?width=900" alt="Lady Elliot Island från luften" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Lady_Elliot_Island.jpg" target="_blank" rel="noopener">Foto: LordDimwit · Wikimedia Commons</a></figcaption></figure></div>
-</div></article>
-<article class="stop reveal" id="kgari" data-i="5">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: kristallklar sjö med vit sand omgiven av regnskog, och en fyrhjulsdriven bil">
-<defs>
-<linearGradient id="ks" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7CC6E8"/><stop offset="1" stop-color="#D9F0F5"/></linearGradient>
-<linearGradient id="kl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F5C8C"/><stop offset=".55" stop-color="#1B9CC4"/><stop offset="1" stop-color="#9FE3E8"/></linearGradient>
-</defs>
-<rect width="900" height="1080" fill="url(#ks)"/>
-<g fill="#1F4D36"><path d="M0 420Q40 360 80 400Q110 340 160 380Q200 330 250 370Q300 320 350 370Q400 330 450 370Q500 320 560 360Q610 330 660 370Q720 330 770 370Q830 340 900 380V520H0Z"/></g>
-<path d="M0 470Q300 440 900 470V540H0Z" fill="#2F6B4F"/>
-<path d="M0 520Q450 490 900 520V760Q450 820 0 760Z" fill="url(#kl)"/>
-<path d="M0 760Q450 820 900 760V1080H0Z" fill="#FAF6EC"/>
-<path d="M0 760Q450 820 900 760" fill="none" stroke="#D2F4F2" stroke-width="10" opacity=".8"/>
-<g stroke="#FFFFFF" stroke-width="3" opacity=".5"><path d="M140 600H300"/><path d="M520 660H720"/><path d="M300 720H440"/></g>
-<g transform="translate(470 940)"><rect x="-120" y="-70" width="220" height="62" rx="12" fill="#FF7A50"/><rect x="-80" y="-112" width="140" height="48" rx="10" fill="#FF7A50"/><rect x="-66" y="-102" width="50" height="30" rx="4" fill="#BFE6F0"/><rect x="0" y="-102" width="46" height="30" rx="4" fill="#BFE6F0"/><rect x="-84" y="-126" width="150" height="10" rx="4" fill="#0E2A38"/><circle cx="-70" cy="-8" r="28" fill="#0E2A38"/><circle cx="56" cy="-8" r="28" fill="#0E2A38"/><circle cx="-70" cy="-8" r="11" fill="#8FA3AD"/><circle cx="56" cy="-8" r="11" fill="#8FA3AD"/></g>
-<g stroke="#E3D8C2" stroke-width="5" fill="none" stroke-linecap="round"><path d="M140 1030Q300 1000 330 960"/><path d="M620 960Q700 1000 860 1010"/></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Australia%2C_Queensland%2C_Fraser_Island%2C_Lake_McKenzie.jpg?width=1600" alt="Lake McKenzie på K’gari" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Australia%2C_Queensland%2C_Fraser_Island%2C_Lake_McKenzie.jpg" target="_blank" rel="noopener">Foto: Lucas·G · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 6 · 28–31 jan · 3 nätter</p>
-<p class="hand">4WD på stranden</p>
-<h3>K’gari (Fraser Island)</h3>
-<p class="lead">Världens största sandö – och enda stället där regnskog växer direkt ur sanden.</p>
-<ul class="must"><li>4WD längs 75 Mile Beach, där stranden är vägen</li><li>Bada i kristallklara Lake McKenzie</li><li>Flyt med strömmen nedför Eli Creek</li><li>Vraket Maheno och de färgade sandklipporna Pinnacles</li></ul>
-<p class="how"><b>Smidigast:</b> 2–3 dagars guidad 4WD-tur från Hervey Bay eller Rainbow Beach, ofta med övernattning på ön.</p>
-<div class="extras"><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Lake_McKenzie_Fraser_Island.jpg?width=900" alt="Kristallklara Lake McKenzie" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Lake_McKenzie_Fraser_Island.jpg" target="_blank" rel="noopener">Foto: UrbanDruid · Wikimedia Commons</a></figcaption></figure></div>
-</div></article>
-<article class="stop reveal" id="noosa" data-i="6">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: grön udde ner mot havet med rullande vågor och en surfare">
-<defs>
-<linearGradient id="ns" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8AD0EC"/><stop offset="1" stop-color="#E6F5F2"/></linearGradient>
-<linearGradient id="nw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2AA9B8"/><stop offset="1" stop-color="#0F6E86"/></linearGradient>
-</defs>
-<rect width="900" height="1080" fill="url(#ns)"/>
-<circle cx="680" cy="200" r="70" fill="#FFE6A8"/>
-<rect y="520" width="900" height="560" fill="url(#nw)"/>
-<path d="M0 300Q120 260 240 320Q340 370 400 460Q430 520 470 540H0Z" fill="#2F6B4F"/>
-<path d="M0 380Q100 350 200 400Q290 450 330 540H0Z" fill="#3E8A5E"/>
-<path d="M330 540Q400 560 470 540L480 560Q400 580 320 560Z" fill="#C9A27E"/>
-<g fill="none" stroke-linecap="round">
-<path d="M0 680Q120 620 240 680Q300 710 360 690" stroke="#E8FBFA" stroke-width="14"/>
-<path d="M300 780Q450 700 600 780Q680 820 760 790" stroke="#E8FBFA" stroke-width="16"/>
-<path d="M0 900Q200 820 400 900Q520 950 640 910" stroke="#E8FBFA" stroke-width="18"/>
-<path d="M500 1010Q680 940 900 1000" stroke="#E8FBFA" stroke-width="16"/>
-</g>
-<g transform="translate(560 760) rotate(-8)"><ellipse rx="70" ry="10" fill="#FF7A50"/><path d="M-6-10L-14-60L6-60L10-10Z" fill="#0E2A38"/><circle cx="-4" cy="-74" r="13" fill="#0E2A38"/><path d="M-12-52L-44-34M4-52L36-66" stroke="#0E2A38" stroke-width="8" stroke-linecap="round"/></g>
-<path d="M0 960Q200 930 380 1000L420 1080H0Z" fill="#F3E1BF"/>
-<g transform="translate(110 1000)"><path d="M0 0Q-6-90 20-170" stroke="#5C4A36" stroke-width="10" fill="none"/><g fill="#3E8A5E"><path d="M20-170Q70-200 110-160Q70-170 22-160Z"/><path d="M20-170Q-20-210-70-180Q-20-180 18-160Z"/><path d="M20-170Q30-220 70-230Q40-200 26-164Z"/></g></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Noosa_Heads_Berach%2C_QLD_Nov_2013.jpg?width=1600" alt="Stranden i Noosa Heads" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Noosa_Heads_Berach%2C_QLD_Nov_2013.jpg" target="_blank" rel="noopener">Foto: Donaldytong · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 7 · 31 jan – 3 feb · 3 nätter</p>
-<p class="hand">Surfa på Main Beach</p>
-<h3>Noosa</h3>
-<p class="lead">Surfstaden med nationalparken mitt i stan: dolda vikar, utsiktspunkter och avslappnad Sunshine Coast-känsla.</p>
-<ul class="must"><li>Kustleden i Noosa National Park – koalor och delfiner</li><li>Paddla kajak i Noosa Everglades</li><li>Surflektion på Main Beach</li><li>Middag och shopping på Hastings Street</li></ul>
-<p class="how"><b>Ta sig dit:</b> Greyhound söderut – Brisbane ligger bara några timmar bort.</p>
-
-</div></article>
-<article class="stop reveal" id="brisbane" data-i="7">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: Sydneys hamn i skymning med operahuset och hamnbron">
-<defs>
-<linearGradient id="ss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B2A3A"/><stop offset=".5" stop-color="#3B4E7A"/><stop offset=".85" stop-color="#E88A6A"/><stop offset="1" stop-color="#FFC38E"/></linearGradient>
-<linearGradient id="sw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B5A7A"/><stop offset="1" stop-color="#081D29"/></linearGradient>
-</defs>
-<rect width="900" height="1080" fill="url(#ss)"/>
-<g fill="#FFF4DC"><circle cx="120" cy="90" r="2"/><circle cx="380" cy="140" r="1.6"/><circle cx="640" cy="80" r="2"/><circle cx="800" cy="200" r="1.5"/><circle cx="260" cy="250" r="1.4"/></g>
-<g fill="#16253A"><rect x="40" y="520" width="50" height="160"/><rect x="100" y="470" width="40" height="210"/><rect x="150" y="540" width="60" height="140"/><rect x="760" y="500" width="50" height="180"/><rect x="820" y="540" width="60" height="140"/></g>
-<g fill="none" stroke="#16253A"><path d="M330 680Q560 360 860 680" stroke-width="22"/><path d="M360 680Q560 420 830 680" stroke-width="6"/></g>
-<g stroke="#16253A" stroke-width="4"><path d="M420 590V640M480 525V640M540 500V640M600 500V640M660 525V640M720 570V640"/></g>
-<rect x="300" y="636" width="600" height="14" fill="#16253A"/>
-<rect x="318" y="600" width="34" height="80" fill="#16253A"/><rect x="838" y="600" width="34" height="80" fill="#16253A"/>
-<rect y="680" width="900" height="400" fill="url(#sw)"/>
-<g transform="translate(120 760)">
-<rect x="-20" y="0" width="400" height="34" fill="#D9CBB2"/>
-<path d="M0 0Q30-130 110-160Q90-70 120 0Z" fill="#FBF8F1"/>
-<path d="M90 0Q120-120 200-150Q180-60 210 0Z" fill="#F4EEE2"/>
-<path d="M190 0Q220-100 290-120Q270-50 300 0Z" fill="#FBF8F1"/>
-<path d="M280 0Q300-60 350-70Q340-30 360 0Z" fill="#EADFC8"/>
-</g>
-<g stroke="#FFD58A" stroke-linecap="round" opacity=".6"><path d="M200 830H360" stroke-width="5"/><path d="M230 860H330" stroke-width="4"/><path d="M560 760H700" stroke-width="4"/><path d="M590 790H670" stroke-width="3"/></g>
-<g transform="translate(620 900)"><path d="M-80 0H90L70 24H-60Z" fill="#E8B04A"/><rect x="-50" y="-30" width="110" height="30" rx="4" fill="#2E9E94"/><path d="M-90 36Q0 46 100 36" stroke="#FFF4DC" stroke-width="3" fill="none" opacity=".6"/></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Story_Bridge_seen_from_Howard_Smith_Wharves%2C_Brisbane_01.jpg?width=1600" alt="Story Bridge sedd från Howard Smith Wharves" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Story_Bridge_seen_from_Howard_Smith_Wharves%2C_Brisbane_01.jpg" target="_blank" rel="noopener">Foto: Chris Olszewski · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 8 · 3–6 feb · 3 nätter</p>
-<p class="hand">Klättra på Story Bridge</p>
-<h3>Brisbane</h3>
-<p class="lead">Solig flodstad med stadsstrand, koalor och barer längs vattnet – ett skönt storstadsavbrott.</p>
-<ul class="must"><li>South Bank och Streets Beach, en konstgjord strand mitt i stan</li><li>Lone Pine – världens största koalareservat, dit man kan åka båt längs floden</li><li>Story Bridge Adventure Climb, 74 m upp</li><li>Kvällsdrinkar på Howard Smith Wharves under bron</li><li>Solnedgång från Mount Coot-tha</li></ul>
-<p class="how"><b>Tips:</b> åk CityCat-färjorna längs floden – billig sightseeing.</p>
-
-</div></article>
-<article class="stop reveal" id="byron" data-i="8">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: fyr på en klippudde vid soluppgång över havet">
-<defs>
-<linearGradient id="bs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E5C93"/><stop offset=".45" stop-color="#C67A9A"/><stop offset=".8" stop-color="#FFB38A"/><stop offset="1" stop-color="#FFD9A8"/></linearGradient>
-<linearGradient id="bw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0A585"/><stop offset=".3" stop-color="#3D7C99"/><stop offset="1" stop-color="#123B4F"/></linearGradient>
-</defs>
-<rect width="900" height="1080" fill="url(#bs)"/>
-<circle cx="680" cy="640" r="90" fill="#FFE2A0"/>
-<rect y="640" width="900" height="440" fill="url(#bw)"/>
-<g stroke="#FFE2A0" stroke-linecap="round" opacity=".7"><path d="M600 670H760" stroke-width="6"/><path d="M630 700H730" stroke-width="5"/><path d="M650 732H710" stroke-width="4"/></g>
-<path d="M0 520Q120 480 240 500Q340 520 380 600Q420 700 460 1080H0Z" fill="#1F4D36"/>
-<path d="M0 600Q140 570 260 620Q330 680 340 1080H0Z" fill="#2F6B4F"/>
-<g transform="translate(230 500)"><path d="M-26 0L-18-170H18L26 0Z" fill="#FBF8F1"/><rect x="-24" y="-196" width="48" height="30" rx="4" fill="#FFF4DC"/><path d="M-30-196H30L22-220H-22Z" fill="#0E2A38"/><path d="M-14-220Q0-246 14-220Z" fill="#0E2A38"/><rect x="-60" y="-24" width="40" height="24" fill="#FBF8F1"/><path d="M24-182L330-240L330-140Z" fill="#FFF4DC" opacity=".25"/></g>
-<g fill="none" stroke="#E8FBFA" stroke-width="5" opacity=".5" stroke-linecap="round"><path d="M480 860Q560 840 640 860"/><path d="M560 960Q680 930 800 960"/></g>
-<g fill="#123B4F"><path d="M560 820q10-12 20 0q-10-4-20 0z"/><path d="M700 900q12-14 24 0q-12-5-24 0z"/></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Cape_Byron_Lighthouse%2C_Byron_Bay.jpg?width=1600" alt="Cape Byron-fyren" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Cape_Byron_Lighthouse%2C_Byron_Bay.jpg" target="_blank" rel="noopener">Foto: Maria Migan · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 9 · 6–11 feb · 5 nätter</p>
-<p class="hand">Soluppgång vid fyren</p>
-<h3>Gold Coast &amp; Byron Bay</h3>
-<p class="lead">Först regnskog och lysmaskar i inlandet bakom Gold Coast, sen Byron – Australiens östligaste punkt.</p>
-<ul class="must"><li>Springbrook och Tamborine: vattenfall och lysmaskar</li><li>Soluppgång vid Cape Byron-fyren</li><li>Paddla kajak bland delfiner</li><li>Dyka vid Julian Rocks</li><li>Surflektion med Soul Surf School</li></ul>
-<p class="how"><b>Vidare:</b> flyg Ballina/Byron → Sydney sparar en hel dag i buss.</p>
-<div class="extras"><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Aerial_view_of_Cape_Byron_Lighthouse%2C_Cape_Byron_State_Conservation_Area.jpg?width=900" alt="Cape Byron från luften" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_Cape_Byron_Lighthouse%2C_Cape_Byron_State_Conservation_Area.jpg" target="_blank" rel="noopener">Foto · Wikimedia Commons</a></figcaption></figure></div>
-</div></article>
-<article class="stop reveal" id="sydney" data-i="9">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: Sydneys hamn i skymning med operahuset och hamnbron">
-<defs>
-<linearGradient id="ss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B2A3A"/><stop offset=".5" stop-color="#3B4E7A"/><stop offset=".85" stop-color="#E88A6A"/><stop offset="1" stop-color="#FFC38E"/></linearGradient>
-<linearGradient id="sw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B5A7A"/><stop offset="1" stop-color="#081D29"/></linearGradient>
-</defs>
-<rect width="900" height="1080" fill="url(#ss)"/>
-<g fill="#FFF4DC"><circle cx="120" cy="90" r="2"/><circle cx="380" cy="140" r="1.6"/><circle cx="640" cy="80" r="2"/><circle cx="800" cy="200" r="1.5"/><circle cx="260" cy="250" r="1.4"/></g>
-<g fill="#16253A"><rect x="40" y="520" width="50" height="160"/><rect x="100" y="470" width="40" height="210"/><rect x="150" y="540" width="60" height="140"/><rect x="760" y="500" width="50" height="180"/><rect x="820" y="540" width="60" height="140"/></g>
-<g fill="none" stroke="#16253A"><path d="M330 680Q560 360 860 680" stroke-width="22"/><path d="M360 680Q560 420 830 680" stroke-width="6"/></g>
-<g stroke="#16253A" stroke-width="4"><path d="M420 590V640M480 525V640M540 500V640M600 500V640M660 525V640M720 570V640"/></g>
-<rect x="300" y="636" width="600" height="14" fill="#16253A"/>
-<rect x="318" y="600" width="34" height="80" fill="#16253A"/><rect x="838" y="600" width="34" height="80" fill="#16253A"/>
-<rect y="680" width="900" height="400" fill="url(#sw)"/>
-<g transform="translate(120 760)">
-<rect x="-20" y="0" width="400" height="34" fill="#D9CBB2"/>
-<path d="M0 0Q30-130 110-160Q90-70 120 0Z" fill="#FBF8F1"/>
-<path d="M90 0Q120-120 200-150Q180-60 210 0Z" fill="#F4EEE2"/>
-<path d="M190 0Q220-100 290-120Q270-50 300 0Z" fill="#FBF8F1"/>
-<path d="M280 0Q300-60 350-70Q340-30 360 0Z" fill="#EADFC8"/>
-</g>
-<g stroke="#FFD58A" stroke-linecap="round" opacity=".6"><path d="M200 830H360" stroke-width="5"/><path d="M230 860H330" stroke-width="4"/><path d="M560 760H700" stroke-width="4"/><path d="M590 790H670" stroke-width="3"/></g>
-<g transform="translate(620 900)"><path d="M-80 0H90L70 24H-60Z" fill="#E8B04A"/><rect x="-50" y="-30" width="110" height="30" rx="4" fill="#2E9E94"/><path d="M-90 36Q0 46 100 36" stroke="#FFF4DC" stroke-width="3" fill="none" opacity=".6"/></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Sydney_Harbour_including_Harbour_bridge_and_Opera_House.jpg?width=1600" alt="Sydneys hamn med Harbour Bridge och Operahuset i solnedgång" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Sydney_Harbour_including_Harbour_bridge_and_Opera_House.jpg" target="_blank" rel="noopener">Foto: Gibrate1 · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 10 · 11–18 feb · 7 nätter</p>
-<p class="hand">Surf på Manly!</p>
-<h3>Sydney – stad &amp; surf</h3>
-<p class="lead">Storstad med världens kanske snyggaste hamn – och surfstränder en färjetur bort.</p>
-<ul class="must"><li>Operahuset och Harbour Bridge från Circular Quay</li><li>Bridge Climb i solnedgången</li><li>Kustvandringen Bondi → Coogee</li><li>Surflektion: Manly Surf School eller Let’s Go Surfing på Bondi</li><li>Färjan till Manly – hamnutsikt för priset av en biljett</li><li>The Rocks, Darling Harbour och Royal Botanic Garden</li></ul>
-<p class="how"><b>Surf:</b> 2 timmars grupplektion från ca 70 AUD hos Manly Surf School, bräda och våtdräkt ingår. Manly räknas som födelseplatsen för australisk surf.</p>
-<div class="extras"><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Surfers_Bondi_Beach_%2830926927634%29.jpg?width=900" alt="Surfare på Bondi Beach" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Surfers_Bondi_Beach_%2830926927634%29.jpg" target="_blank" rel="noopener">Foto · Wikimedia Commons</a></figcaption></figure><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Sydney_Opera_House_-_Dec_2008.jpg?width=900" alt="Operahuset i kvällsljus" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Sydney_Opera_House_-_Dec_2008.jpg" target="_blank" rel="noopener">Foto · Wikimedia Commons</a></figcaption></figure></div>
-</div></article>
-<article class="stop reveal" id="bluemts" data-i="10">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: fyr på en klippudde vid soluppgång över havet">
-<defs>
-<linearGradient id="bs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E5C93"/><stop offset=".45" stop-color="#C67A9A"/><stop offset=".8" stop-color="#FFB38A"/><stop offset="1" stop-color="#FFD9A8"/></linearGradient>
-<linearGradient id="bw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0A585"/><stop offset=".3" stop-color="#3D7C99"/><stop offset="1" stop-color="#123B4F"/></linearGradient>
-</defs>
-<rect width="900" height="1080" fill="url(#bs)"/>
-<circle cx="680" cy="640" r="90" fill="#FFE2A0"/>
-<rect y="640" width="900" height="440" fill="url(#bw)"/>
-<g stroke="#FFE2A0" stroke-linecap="round" opacity=".7"><path d="M600 670H760" stroke-width="6"/><path d="M630 700H730" stroke-width="5"/><path d="M650 732H710" stroke-width="4"/></g>
-<path d="M0 520Q120 480 240 500Q340 520 380 600Q420 700 460 1080H0Z" fill="#1F4D36"/>
-<path d="M0 600Q140 570 260 620Q330 680 340 1080H0Z" fill="#2F6B4F"/>
-<g transform="translate(230 500)"><path d="M-26 0L-18-170H18L26 0Z" fill="#FBF8F1"/><rect x="-24" y="-196" width="48" height="30" rx="4" fill="#FFF4DC"/><path d="M-30-196H30L22-220H-22Z" fill="#0E2A38"/><path d="M-14-220Q0-246 14-220Z" fill="#0E2A38"/><rect x="-60" y="-24" width="40" height="24" fill="#FBF8F1"/><path d="M24-182L330-240L330-140Z" fill="#FFF4DC" opacity=".25"/></g>
-<g fill="none" stroke="#E8FBFA" stroke-width="5" opacity=".5" stroke-linecap="round"><path d="M480 860Q560 840 640 860"/><path d="M560 960Q680 930 800 960"/></g>
-<g fill="#123B4F"><path d="M560 820q10-12 20 0q-10-4-20 0z"/><path d="M700 900q12-14 24 0q-12-5-24 0z"/></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Blue_mountains_-_three_sisters.jpg?width=1600" alt="Three Sisters i Blue Mountains" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Blue_mountains_-_three_sisters.jpg" target="_blank" rel="noopener">Foto: Diliff · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 11 · 18–20 feb · 2 nätter</p>
-<p class="hand">Three Sisters i solnedgång</p>
-<h3>Blue Mountains</h3>
-<p class="lead">Blåskimrande eukalyptusskogar, stupande klippor och vattenfall, ungefär två timmar väster om Sydney.</p>
-<ul class="must"><li>Three Sisters från Echo Point i Katoomba</li><li>Scenic World – världens brantaste passagerartåg och linbana</li><li>Vandra till Wentworth Falls</li><li>Grand Canyon Track ner i dalen</li></ul>
-<p class="how"><b>Ta sig dit:</b> tåg från Sydney Central till Katoomba, eller hyrbil några dagar så kan ni köra vidare till Hunter Valley.</p>
-<div class="extras"><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Three_Sisters_from_echo_point.jpg?width=900" alt="Three Sisters från Echo Point" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Three_Sisters_from_echo_point.jpg" target="_blank" rel="noopener">Foto: MrActiniuM · Wikimedia Commons</a></figcaption></figure></div>
-</div></article>
-<article class="stop reveal" id="hunter" data-i="11">
-<figure class="frame "><svg class="scene" viewBox="0 0 900 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: röd klippa i öknen under stjärnhimmel och solnedgång">
-<defs>
-<linearGradient id="os" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B2A3A"/><stop offset=".55" stop-color="#5B3554"/><stop offset=".85" stop-color="#E0664A"/><stop offset="1" stop-color="#FFB36B"/></linearGradient>
-</defs>
-<rect width="900" height="1080" fill="url(#os)"/>
-<g fill="#FFF4DC"><circle cx="90" cy="80" r="2.2"/><circle cx="200" cy="200" r="1.6"/><circle cx="340" cy="110" r="2"/><circle cx="480" cy="60" r="1.5"/><circle cx="560" cy="240" r="1.8"/><circle cx="700" cy="130" r="2.2"/><circle cx="820" cy="260" r="1.5"/><circle cx="150" cy="330" r="1.4"/><circle cx="420" cy="300" r="1.3"/><circle cx="760" cy="360" r="1.4"/></g>
-<path d="M0 720Q300 690 900 720V1080H0Z" fill="#7A3320"/>
-<path d="M150 730Q170 560 260 540Q450 510 640 540Q720 556 750 730Z" fill="#B5532E"/>
-<g stroke="#8E3E22" stroke-width="6" fill="none" opacity=".7"><path d="M300 560Q290 640 310 730"/><path d="M420 545Q410 640 430 730"/><path d="M560 545Q550 640 570 730"/></g>
-<path d="M0 820Q300 790 900 830V1080H0Z" fill="#5E2716"/>
-<g fill="#3E1A0E"><ellipse cx="120" cy="900" rx="50" ry="16"/><ellipse cx="640" cy="940" rx="70" ry="18"/><ellipse cx="380" cy="1010" rx="60" ry="14"/></g>
-<g stroke="#3E1A0E" stroke-width="5" stroke-linecap="round"><path d="M110 900V860M120 900L140 866M100 900L84 870"/><path d="M640 940V896M652 940L674 904M628 940L610 906"/></g>
-</svg><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Pokolbin%2C_Australia_%28Unsplash%29.jpg?width=1600" alt="Vingårdar i Pokolbin, Hunter Valley" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Pokolbin%2C_Australia_%28Unsplash%29.jpg" target="_blank" rel="noopener">Foto · Wikimedia Commons</a></figcaption></figure>
-<div class="stxt">
-<p class="eyebrow">Stopp 12 · 20–22 feb · 2 nätter</p>
-<p class="hand">Shiraz &amp; Semillon</p>
-<h3>Hunter Valley – vinprovning</h3>
-<p class="lead">Australiens äldsta vindistrikt, cirka två timmar norr om Sydney, med över 150 vingårdar.</p>
-<ul class="must"><li>Provsmaka Hunter Semillon och Shiraz på 3–4 vingårdar</li><li>Brokenwood – utsedd till årets vingård 2026 av Halliday Wine Companion</li><li>Ost- och chokladprovning i Pokolbin</li><li>Bo över på en vingård och se dimman lätta i dalen</li></ul>
-<p class="how"><b>Utan bil:</b> dagsturer från Sydney finns från ca 160–240 AUD/person med 3 vingårdar, provningar och lunch.</p>
-<div class="extras"><figure class="mini"><img class="ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/DJI_Mavic_-_hunter_valley.jpg?width=900" alt="Hunter Valley från luften" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:DJI_Mavic_-_hunter_valley.jpg" target="_blank" rel="noopener">Foto · Wikimedia Commons</a></figcaption></figure></div>
-</div></article>
+<p>Följ med från Arlanda via Phu Quoc och hela vägen längs Australiens östkust – med flyg, buss, båt, bil och segelbåt. Med restid och ungefärligt pris för varje sträcka.</p>
+<button class="start" id="start" type="button">Spela resan ▶</button><br>
+<a class="alt" href="plan.html">eller läs hela planen</a>
+<div class="legend" id="legend"></div>
+<p class="fine">Tider och priser är ungefärliga, per person och i australiska dollar (AUD) om inget annat står. Kolla alltid vid bokning.</p>
 </div>
 </div>
-</section>
 
-<section class="band" id="schema"><div class="wrap">
-<p class="eyebrow">Grovplan</p>
-<h2>Vecka för vecka</h2>
-<p class="intro">Datumen utgår från avresa 31 december och hemkomst 26 februari. Allt efter dykveckan kan flyttas en dag hit eller dit.</p>
-<ol class="tl"><li class="reveal"><span class="d">31 dec – 1 jan</span><span class="p">Arlanda → Phu Quoc</span><span class="x">Nyår på väg söderut</span></li><li class="reveal"><span class="d">1–7 jan</span><span class="p">Phu Quoc, Vietnam</span><span class="x">Sao Beach, linbanan, snorkling</span></li><li class="reveal"><span class="d">7–8 jan</span><span class="p">Phu Quoc → Singapore → Cairns</span><span class="x">Flygdag</span></li><li class="reveal"><span class="d">8–12 jan</span><span class="p">Cairns &amp; Daintree</span><span class="x">Djungeltrek, flodkryssning, Mount Sorrow</span></li><li class="reveal"><span class="d">12–18 jan</span><span class="p">Dykvecka i Cairns</span><span class="x">PADI-kurs + 2 nätter på revet</span></li><li class="reveal"><span class="d">18–21 jan</span><span class="p">Magnetic Island</span><span class="x">Koalor, Horseshoe Bay</span></li><li class="reveal"><span class="d">21–25 jan</span><span class="p">Airlie Beach &amp; Whitsundays</span><span class="x">Segling, Whitehaven Beach</span></li><li class="reveal"><span class="d">25–28 jan</span><span class="p">Agnes Water &amp; Lady Elliot</span><span class="x">Mantor och sköldpaddor</span></li><li class="reveal"><span class="d">28–31 jan</span><span class="p">K’gari &amp; Hervey Bay</span><span class="x">4WD, Lake McKenzie</span></li><li class="reveal"><span class="d">31 jan – 3 feb</span><span class="p">Noosa</span><span class="x">Kustleden, Everglades</span></li><li class="reveal"><span class="d">3–6 feb</span><span class="p">Brisbane</span><span class="x">South Bank, koalor, Story Bridge</span></li><li class="reveal"><span class="d">6–11 feb</span><span class="p">Gold Coast-inlandet &amp; Byron Bay</span><span class="x">Regnskog, fyren i gryningen</span></li><li class="reveal"><span class="d">11–18 feb</span><span class="p">Sydney</span><span class="x">Sevärdheter, surf, Bondi–Coogee</span></li><li class="reveal"><span class="d">18–20 feb</span><span class="p">Blue Mountains</span><span class="x">Three Sisters, Wentworth Falls</span></li><li class="reveal"><span class="d">20–22 feb</span><span class="p">Hunter Valley</span><span class="x">Vinprovning</span></li><li class="reveal"><span class="d">22–25 feb</span><span class="p">Sydney</span><span class="x">Mat, sista strandagarna</span></li><li class="reveal"><span class="d">25–26 feb</span><span class="p">Sydney → Arlanda</span><span class="x">Hemma innan mars</span></li></ol>
-</div></section>
-
-<section class="band" id="transport" style="padding-top:0"><div class="wrap">
-<p class="eyebrow">Hur vi tar oss fram</p>
-<h2>Buss, båt och några flyg</h2>
-<div class="cards">
-<div class="card reveal"><p class="big">Greyhound</p><h3>Whimit-pass</h3><p>Obegränsat hoppa på och av mellan Cairns och Melbourne. Ett 45-dagarspass täcker Cairns → Sydney.</p></div>
-<div class="card reveal"><p class="big">Flyg</p><h3>Långa sträckor</h3><p>Spara dagar där bussen är seg, t.ex. Ballina/Byron → Sydney – och in till Cairns via Singapore.</p></div>
-<div class="card reveal"><p class="big">Turer</p><h3>Allt-i-ett</h3><p>K’gari med 4WD-tur, segling i Whitsundays och småplan till Lady Elliot – transfer ingår ofta.</p></div>
-<div class="card reveal"><p class="big">Hyrbil</p><h3>Frihet</h3><p>Några dagar från Sydney: Blue Mountains → Hunter Valley → tillbaka. Även smart för inlandet bakom Gold Coast.</p></div>
-</div>
-<p class="note">Förslag: Whimit-pass som stomme, flyg Byron → Sydney, hyrbil för Blue Mountains och Hunter Valley, och bokade turer på öarna.</p>
-</div></section>
-
-<section class="band" id="bratt" style="padding-top:0"><div class="wrap">
-<p class="eyebrow">Bra att veta</p>
-<h2>Sommar i Australien</h2>
-<div class="cards">
-<div class="card reveal"><h3>Regnperiod i norr</h3><p>Januari är wet season runt Cairns: heta dagar, korta skurar, hala stigar i regnskogen. Ha marginal i Daintree.</p></div>
-<div class="card reveal"><h3>Maneter</h3><p>Box- och Irukandji-maneter i norra Queensland på sommaren. Bada innanför näten, stinger suit på revet.</p></div>
-<div class="card reveal"><h3>Dyk &amp; flyg</h3><p>Planera inte flyg direkt efter dykveckan – vänta minst ett dygn. Bussen till Magnetic Island passar bra.</p></div>
-<div class="card reveal"><h3>Boka tidigt</h3><p>Dykkursen och liveaboarden först, sen seglingen och Lady Elliot. Sommarlov och Australia Day 26 jan fyller upp.</p></div>
-<div class="card reveal"><h3>Visum</h3><p>Australien: eVisitor online före avresa. Vietnam: kolla aktuella regler för visumfrihet.</p></div>
-<div class="card reveal"><h3>Försäkring</h3><p>Reseförsäkring som täcker väderstörningar – cykloner kan stänga vägar i norr.</p></div>
-</div>
-</div></section>
-
-<section class="band" id="mat" style="padding-top:0"><div class="wrap">
-<p class="eyebrow">Mat &amp; vin i Sydney · 22–25 feb</p>
-<p class="hand">Sista kvällarna ska firas</p>
-<h2>Var vi ska äta</h2>
-<p class="intro">Ett urval från Good Food Guide (Sydneys svar på Michelinguiden) – från stort finkrog till avslappnat. Boka de dyraste i god tid.</p>
-<div class="cards">
-<div class="card reveal"><p class="big">Finkrog</p><h3>Saint Peter, Paddington</h3><p>Josh Nilands fiskrestaurang, tre hattar – hela fisken används från fena till öga.</p></div>
-<div class="card reveal"><p class="big">Finkrog</p><h3>Sixpenny, Stanmore</h3><p>Tre hattar. Säsongsbaserad avsmakningsmeny med mycket fermentering.</p></div>
-<div class="card reveal"><p class="big">Med utsikt</p><h3>Bennelong</h3><p>Middag inne i Operahuset, två hattar. Aria vid Circular Quay är ett alternativ med hamnvy.</p></div>
-<div class="card reveal"><p class="big">Vid stranden</p><h3>Bathers’ Pavilion, Balmoral</h3><p>Två hattar precis vid Balmoral Beach – perfekt efter en strandeftermiddag.</p></div>
-<div class="card reveal"><p class="big">Italienskt</p><h3>Fratelli Paradiso, Potts Point</h3><p>Klassisk italienare med en hatt – bra för en spontan kväll.</p></div>
-<div class="card reveal"><p class="big">Asiatiskt</p><h3>Golden Century &amp; Ho Jiak</h3><p>Kantonesiskt med levande skaldjur och malaysiskt vid Town Hall – båda med en hatt.</p></div>
-</div>
-<p class="note">Vin: Hunter Valley-veckan ger Semillon och Shiraz – leta efter dem på vinlistorna i Sydney också.</p>
-</div></section>
-
-<section class="end">
-<svg class="end-art" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-label="Illustration: natthimmel med Södra korset över ett lugnt hav">
-<defs>
-<linearGradient id="es" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06161F"/><stop offset=".75" stop-color="#0B2A3A"/><stop offset="1" stop-color="#174A5C"/></linearGradient>
-</defs>
-<rect width="1920" height="1080" fill="url(#es)"/>
-<g fill="#FFF4DC" opacity=".7"><circle cx="140" cy="120" r="2"/><circle cx="380" cy="260" r="1.5"/><circle cx="620" cy="90" r="1.8"/><circle cx="860" cy="200" r="1.4"/><circle cx="1100" cy="70" r="2"/><circle cx="1300" cy="230" r="1.5"/><circle cx="1720" cy="110" r="1.8"/><circle cx="1820" cy="300" r="1.4"/><circle cx="260" cy="420" r="1.3"/><circle cx="1600" cy="460" r="1.5"/><circle cx="520" cy="520" r="1.2"/></g>
-<g fill="#FFF4DC"><circle cx="1500" cy="150" r="7"/><circle cx="1560" cy="300" r="6"/><circle cx="1440" cy="250" r="5"/><circle cx="1610" cy="215" r="5"/><circle cx="1535" cy="255" r="3"/></g>
-<g fill="#FFF4DC" opacity=".25"><circle cx="1500" cy="150" r="16"/><circle cx="1560" cy="300" r="14"/></g>
-<rect y="880" width="1920" height="200" fill="#0A2330"/>
-<g stroke="#BFD8D5" stroke-width="2" opacity=".25" fill="none"><path d="M0 930Q240 916 480 930T960 930T1440 930T1920 930"/><path d="M0 990Q240 976 480 990T960 990T1440 990T1920 990"/></g>
-<g stroke="#FFF4DC" stroke-linecap="round" opacity=".35"><path d="M1460 900H1620" stroke-width="3"/><path d="M1490 920H1590" stroke-width="2"/></g>
-</svg>
-<img class="end-ph" src="https://commons.wikimedia.org/wiki/Special:FilePath/Whitehaven_Beach%2C_Whitsunday_Islands_National_Park.jpg?width=2400" alt="Whitehaven Beach" loading="lazy" decoding="async" onerror="var f=this.parentNode;if(f.classList.contains('mini')){f.remove()}else{if(this.nextElementSibling)this.nextElementSibling.remove();this.remove()}"><figcaption><a href="https://commons.wikimedia.org/wiki/File:Whitehaven_Beach%2C_Whitsunday_Islands_National_Park.jpg" target="_blank" rel="noopener">Foto: Timothy Wakeham · Wikimedia Commons</a></figcaption>
-<div class="shade"></div>
-<div class="in-txt reveal">
-<p class="eyebrow" style="color:#3CCFC0">Nästa steg</p>
-<h2>Vi ses Down Under</h2>
-<p>Boka flyget Arlanda → Phu Quoc och hem från Sydney, sen dykkursen och seglingen.</p>
-</div>
-</section>
-<footer>
-<p>Illustrationer ritade för sidan. Källor för fakta:</p>
-<ul>
-<li><a href="https://www.intrepidtravel.com/en/australia/great-barrier-reef/best-time-to-visit-great-barrier-reef">Intrepid – bästa tiden för revet</a></li>
-<li><a href="https://ladyelliot.com.au/">Lady Elliot Island Eco Resort</a></li>
-<li><a href="https://www.greyhound.com.au/east-coast-whimit">Greyhound – East Coast Whimit</a></li>
-<li><a href="https://parks.qld.gov.au/parks/daintree-mossman-gorge">Queensland Parks – Daintree</a></li>
-<li><a href="https://www.australia.com/en/trips-and-itineraries/sydney-and-surrounds/sydney-to-cairns-australia-east-coast-itinerary.html">Tourism Australia – östkusten</a></li>
-<li><a href="https://karryon.com.au/?p=3151997">Karryon – Singapore Airlines till Cairns</a></li>
-<li><a href="https://localvietnam.com/what-to-expect/phu-quoc-in-january">Phu Quoc i januari</a></li>
-<li><a href="https://www.diversden.com.au/5-day-2-night.html">Divers Den – 5 dagars PADI-kurs</a></li>
-<li><a href="https://parks.des.qld.gov.au/parks/daintree-mount-sorrow">Queensland Parks – Mount Sorrow</a></li>
-<li><a href="https://www.queensland.com/things-to-do/traveller/first-time-visitor/best-things-to-do-brisbane-for-first-timers.html">Queensland – Brisbane för förstagångsbesökare</a></li>
-<li><a href="https://www.visitnsw.com/things-to-do/beaches-and-surf/surf-schools">Visit NSW – surfskolor</a></li>
-<li><a href="https://www.newcastleherald.com.au/story/9381243/good-food-guide-awards-2027-winners-and-hatted-restaurants-list/">Good Food Guide 2027 – hattade restauranger</a></li>
-<li><a href="https://sitchu.com.au/hatted-restaurants-sydney">Sitchu – hattade restauranger i Sydney</a></li>
-</ul>
-</footer>
-
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 {
-document.documentElement.classList.add('js');
+const fp=(n,w=1200)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(n.replace(/ /g,'_'))+'?width='+w;
+const fpage=n=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(n.replace(/ /g,'_'));
+const $=id=>document.getElementById(id);
+
+const ICON={
+ plane:'<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
+ bus:'<path d="M4 16c0 .9.4 1.7 1 2.2V20a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h8v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1.8c.6-.5 1-1.3 1-2.2V6c0-3.5-3.6-4-8-4S4 2.5 4 6zm3.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m9 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3M18 11H6V6h12z"/>',
+ boat:'<path d="M20 21c-1.4 0-2.8-.5-4-1.3-2.4 1.7-5.6 1.7-8 0-1.2.8-2.6 1.3-4 1.3H2v2h2c1.4 0 2.7-.3 4-1 2.5 1.3 5.5 1.3 8 0 1.3.7 2.6 1 4 1h2v-2zM3.9 19H4c1.6 0 3-.9 4-2 1 1.1 2.4 2 4 2s3-.9 4-2c1 1.1 2.4 2 4 2h.1l1.9-6.7c.1-.3.1-.6-.1-.8l-1.9-.6V6c0-1.1-.9-2-2-2h-3V1H9v3H6c-1.1 0-2 .9-2 2v4.6l-1.9.6c-.2.2-.3.5-.1.8zM6 6h12v4l-6-2-6 2z"/>',
+ sail:'<path d="M11 2v15H3zM13 4c4 3 6 8 5 13h-5zM2 19h20l-2 3H4z"/>',
+ car:'<path d="M18.9 6c-.2-.6-.8-1-1.4-1h-11c-.7 0-1.2.4-1.4 1L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3M5 11l1.5-4.5h11L19 11z"/>'
+};
+const MODES={
+ plane:{c:'#FF7A50',ic:'plane',name:'Flyg',line:'#FFD7A8',w:3,dash:[2,2]},
+ small:{c:'#FF9A76',ic:'plane',name:'Småplan',line:'#FFD7A8',w:3,dash:[1,2]},
+ bus:{c:'#3CCFC0',ic:'bus',name:'Buss',line:'#3CCFC0',w:5,dash:null},
+ boat:{c:'#4AA8E0',ic:'boat',name:'Båt',line:'#8FD3FF',w:4,dash:[1,1.5]},
+ ferry:{c:'#4AA8E0',ic:'boat',name:'Färja',line:'#8FD3FF',w:4,dash:[1,1.5]},
+ sail:{c:'#F4EEE2',ic:'sail',name:'Segelbåt',line:'#FFFFFF',w:4,dash:[1,1.5]},
+ car:{c:'#E8B04A',ic:'car',name:'Bil',line:'#E8B04A',w:5,dash:null},
+ wd:{c:'#E8B04A',ic:'car',name:'4WD',line:'#E8B04A',w:5,dash:null}
+};
+const svgIc=(k,col='#0E2A38')=>`<svg viewBox="0 0 24 24" fill="${col}" aria-hidden="true">${ICON[k]}</svg>`;
+
+// [lat,lng]
+const P={arn:[59.65,17.92],pqc:[10.06,104.04],sin:[1.36,103.99],cns:[-16.92,145.77],pd:[-16.48,145.46],dfe:[-16.25,145.32],ct:[-16.09,145.46],reef:[-16.73,146.25],
+ inn:[-17.52,146.03],card:[-18.26,146.03],tsv:[-19.25,146.82],mag:[-19.12,146.85],bow:[-20.01,148.24],air:[-20.27,148.72],wh:[-20.24,149.03],
+ mky:[-21.14,149.19],rok:[-23.38,150.51],gla:[-23.84,151.26],agn:[-24.21,151.90],bnd:[-24.87,152.35],lei:[-24.11,152.71],hvb:[-25.29,152.85],
+ kfb:[-25.39,153.03],lmk:[-25.45,153.05],eur:[-25.51,153.13],hook:[-25.79,153.08],rbw:[-25.90,153.09],noo:[-26.39,153.09],cal:[-26.80,153.13],
+ bne:[-27.47,153.03],gc:[-28.0,153.40],byr:[-28.64,153.61],bal:[-28.83,153.56],syd_ap:[-33.94,151.18],syd:[-33.86,151.21],kat:[-33.71,150.31],pok:[-32.78,151.29],sydfood:[-33.87,151.22]};
+
+const STOPS=[
+ {ll:P.arn,z:9,name:'Arlanda',eye:'Avresa · 31 dec',hand:'Hej då, snö!',lead:'Vi lämnar mörka Stockholm på nyårsafton – ofta billigare flyg – och flyger söderut mot värmen.',must:['Byte i Mellanöstern eller Asien','Nyår någonstans över molnen'],photo:null},
+ {ll:P.pqc,z:12,name:'Phu Quoc, Vietnam',eye:'Asienstopp · 1–7 jan · 6 nätter',hand:'Strand först!',lead:'Mitt i torrsäsongen: sol, lugnt hav och runt 25–30 grader.',must:['Sao Beach – vit sand och turkost vatten','Linbanan över havet till Hon Thom','Solnedgång i Sunset Town'],photo:['Star Beach (Bãi Sao).jpg','']},
+ {ll:P.ct,z:12,name:'Cairns & Daintree',eye:'Stopp 1 · 8–12 jan · 4 nätter',hand:'Djungeltrek!',lead:'Världens äldsta tropiska regnskog, där djungeln möter revet vid Cape Tribulation.',must:['Krokodilspaning på Daintree River','Guidad djungeltrek och nattvandring','Mount Sorrow Ridge – 7 km till 680 m'],photo:['Cape tribulation.jpg','']},
+ {ll:P.reef,z:11,name:'Dykvecka på revet',eye:'Stopp 2 · 12–18 jan · 6 nätter',hand:'Bli certifierade dykare',lead:'Två dagar teori och pool i Cairns, sen tre dagar och två nätter på en dykbåt ute på Outer Reef.',must:['PADI Open Water – upp till 9 dyk','Nattdyk och sova ombord','Kurs från ca 1 360 AUD/person inkl. båten'],photo:['Coral Outcrop Flynn Reef.jpg','Toby Hudson']},
+ {ll:P.mag,z:12.5,name:'Magnetic Island',eye:'Stopp 3 · 18–21 jan · 3 nätter',hand:'Koalor i träden',lead:'Granitklippor, lugna vikar och vilda koalor längs Forts Walk.',must:['Forts Walk','Solnedgång i Horseshoe Bay','Kör runt ön i en öppen hyrbil'],photo:['Horseshoe Bay Stevage.jpg','Stevage']},
+ {ll:P.wh,z:12.5,name:'Whitsundays',eye:'Stopp 4 · 21–25 jan · 4 nätter',hand:'Sova på båten!',lead:'74 öar i turkost vatten – och Whitehaven Beach, där sanden gnisslar under fötterna.',must:['Segla 2 dagar / 2 nätter','Utsikten över Hill Inlet','Snorkla på kantreven'],photo:['Whitehaven Beach, Whitsunday Island, Queensland.jpg','Slug69']},
+ {ll:P.lei,z:14,name:'Lady Elliot Island',eye:'Stopp 5 · 25–28 jan · 3 nätter',hand:'Simma med mantor',lead:'Revets sydligaste korallö – mantornas hem. I januari kläcks sköldpaddsungarna.',must:['Dyka med mantor och sköldpaddor','Sköldpaddor som lägger ägg på kvällen','Surf i Agnes Water på vägen'],photo:['Lady Elliot Island SVII.jpg','Underwater Earth / Catlin Seaview Survey']},
+ {ll:P.lmk,z:12.5,name:'K’gari (Fraser Island)',eye:'Stopp 6 · 28–31 jan · 3 nätter',hand:'4WD på stranden',lead:'Världens största sandö, där regnskog växer direkt ur sanden.',must:['4WD längs 75 Mile Beach','Bada i Lake McKenzie','Flyt nedför Eli Creek'],photo:['Australia, Queensland, Fraser Island, Lake McKenzie.jpg','Lucas·G']},
+ {ll:P.noo,z:12.5,name:'Noosa',eye:'Stopp 7 · 31 jan – 3 feb · 3 nätter',hand:'Surfa på Main Beach',lead:'Surfstaden med nationalparken mitt i stan.',must:['Kustleden i Noosa National Park','Kajak i Noosa Everglades','Hastings Street'],photo:['Noosa Heads Berach, QLD Nov 2013.jpg','Donaldytong']},
+ {ll:P.bne,z:13,name:'Brisbane',eye:'Stopp 8 · 3–6 feb · 3 nätter',hand:'Klättra på Story Bridge',lead:'Solig flodstad med stadsstrand, koalor och barer längs vattnet.',must:['South Bank och Streets Beach','Lone Pine Koala Sanctuary','Story Bridge Adventure Climb'],photo:['Story Bridge seen from Howard Smith Wharves, Brisbane 01.jpg','Chris Olszewski']},
+ {ll:P.byr,z:13,name:'Gold Coast & Byron Bay',eye:'Stopp 9 · 6–11 feb · 5 nätter',hand:'Soluppgång vid fyren',lead:'Regnskog och lysmaskar i inlandet, sen Australiens östligaste punkt.',must:['Springbrook och lysmaskar (dagstur)','Soluppgång vid Cape Byron','Kajak bland delfiner'],photo:['Cape Byron Lighthouse, Byron Bay.jpg','Maria Migan']},
+ {ll:P.syd,z:13,name:'Sydney – stad & surf',eye:'Stopp 10 · 11–18 feb · 7 nätter',hand:'Surf på Manly!',lead:'Världens kanske snyggaste hamn – och surfstränder en färjetur bort.',must:['Operahuset och Bridge Climb','Bondi → Coogee längs kusten','Surflektion på Manly eller Bondi'],photo:['Sydney Harbour including Harbour bridge and Opera House.jpg','Gibrate1']},
+ {ll:P.kat,z:12.5,name:'Blue Mountains',eye:'Stopp 11 · 18–20 feb · 2 nätter',hand:'Three Sisters i solnedgång',lead:'Blåskimrande eukalyptusskog, stup och vattenfall väster om Sydney.',must:['Three Sisters från Echo Point','Scenic World','Wentworth Falls'],photo:['Blue mountains - three sisters.jpg','Diliff']},
+ {ll:P.pok,z:12.5,name:'Hunter Valley',eye:'Stopp 12 · 20–22 feb · 2 nätter',hand:'Shiraz & Semillon',lead:'Australiens äldsta vindistrikt med över 150 vingårdar.',must:['Vinprovning på 3–4 vingårdar','Ost och choklad i Pokolbin','Bo över på en vingård'],photo:['Pokolbin, Australia (Unsplash).jpg','']},
+ {ll:P.sydfood,z:14,name:'Mat & vin i Sydney',eye:'22–25 feb · 3 nätter',hand:'Sista kvällarna ska firas',lead:'Avslutning med middagar från Good Food Guide.',must:['Saint Peter eller Sixpenny för finkrog','Bennelong inne i Operahuset','Bathers’ Pavilion vid Balmoral Beach'],photo:['Sydney Opera House - Dec 2008.jpg','']},
+ {ll:P.arn,z:6,name:'Hemma igen',eye:'26 feb',hand:'Vi ses Down Under!',lead:'Brunbrända, certifierade dykare och med en vinlåda för mycket.',must:['8 veckor','12 stopp i Australien','Flyg, buss, båt, bil och segelbåt'],photo:['Whitehaven Beach, Whitsunday Islands National Park.jpg','Timothy Wakeham'],home:true}
+];
+
+const CAR_SYD='<b>Så gör ni:</b> hyr bil 18–22 feb på Sydney flygplats eller i stan – jämför på t.ex. DiscoverCars. Räkna med ca 40–80 AUD/dag + bensin. Vänstertrafik och oftast automat. Ta med körkortet och kolla om ni behöver internationellt körkortstillstånd. Vägtullar i Sydney dras automatiskt via hyrbilens e-tag.';
+// legs[i] = segments from STOPS[i-1] to STOPS[i]
+const LEGS=[null,
+ [{m:'plane',t:'Arlanda → Phu Quoc',p:[P.arn,P.pqc],arc:1,d:'ca 18–24 h, 1–2 byten',pr:'ca 6 000–9 000 kr enkel'}],
+ [{m:'plane',t:'Phu Quoc → Singapore',p:[P.pqc,P.sin],arc:1,d:'ca 2 h',pr:'ca 1 000–2 000 kr'},
+  {m:'plane',t:'Singapore → Cairns',p:[P.sin,P.cns],arc:1,d:'ca 6 h 20 min, direkt',pr:'ca 2 500–5 000 kr'},
+  {m:'car',t:'Bil Cairns → Cape Tribulation',p:[P.cns,P.pd,P.dfe,P.ct],d:'ca 2,5 h + kabelfärja',pr:'ca 50–80 AUD/dag',how:'<b>Så gör ni:</b> hyr bil på Cairns flygplats i 4 dagar. Kör Captain Cook Highway via Port Douglas och ta Daintree-färjan över floden – vägen är asfalterad hela vägen till Cape Tribulation, ingen 4WD behövs. Vill ni slippa köra finns guidade dagsturer från Cairns.'}],
+ [{m:'car',t:'Bil tillbaka till Cairns',p:[P.ct,P.dfe,P.pd,P.cns],d:'ca 2,5 h',pr:'lämna bilen i Cairns'},
+  {m:'boat',t:'Dykbåt ut till Outer Reef',p:[P.cns,[-16.8,146.0],P.reef],d:'ca 2 h',pr:'ingår i dykkursen'}],
+ [{m:'boat',t:'Dykbåten tillbaka till Cairns',p:[P.reef,[-16.8,146.0],P.cns],d:'ca 2 h',pr:'ingår'},
+  {m:'bus',t:'Greyhound Cairns → Townsville',p:[P.cns,P.inn,P.card,P.tsv],d:'ca 5 h',pr:'ingår i Whimit-passet'},
+  {m:'ferry',t:'Färja Townsville → Magnetic Island',p:[P.tsv,P.mag],d:'ca 20 min',pr:'ca 20–25 AUD enkel'}],
+ [{m:'ferry',t:'Färja tillbaka till Townsville',p:[P.mag,P.tsv],d:'ca 20 min',pr:'ca 20–25 AUD'},
+  {m:'bus',t:'Greyhound Townsville → Airlie Beach',p:[P.tsv,P.bow,P.air],d:'ca 4 h 15 min',pr:'ingår i passet (annars från ca 53 AUD)'},
+  {m:'sail',t:'Segling ut i Whitsundays',p:[P.air,[-20.18,148.92],P.wh],d:'2 dagar / 2 nätter',pr:'ca 600–900 AUD inkl. mat'}],
+ [{m:'sail',t:'Segling tillbaka till Airlie Beach',p:[P.wh,[-20.3,148.88],P.air],d:'ingår i seglingen',pr:'–'},
+  {m:'bus',t:'Nattbuss Airlie Beach → Agnes Water',p:[P.air,P.mky,P.rok,P.gla,P.agn],d:'ca 10 h',pr:'ingår i passet'},
+  {m:'bus',t:'Buss Agnes Water → Bundaberg',p:[P.agn,P.bnd],d:'ca 1,5 h',pr:'ingår i passet'},
+  {m:'small',t:'Småplan Bundaberg → Lady Elliot',p:[P.bnd,P.lei],arc:1,d:'ca 30 min',pr:'ca 540 AUD t/r (2026)'}],
+ [{m:'small',t:'Småplan Lady Elliot → Hervey Bay',p:[P.lei,P.hvb],arc:1,d:'ca 40 min',pr:'ingår i tur/retur'},
+  {m:'ferry',t:'Färja Hervey Bay → K’gari',p:[P.hvb,P.kfb],d:'ca 50 min',pr:'ingår i 4WD-turen'},
+  {m:'wd',t:'4WD till Lake McKenzie',p:[P.kfb,P.lmk],d:'ca 30 min',pr:'2–3 dagars guidad tur, ca 400–600 AUD',how:'<b>Så gör ni:</b> boka en guidad 4WD-tur med övernattning från Hervey Bay – ingen egen körning i sanden. Att köra själv kräver vana, särskilt tillstånd och koll på tidvattnet.'}],
+ [{m:'wd',t:'4WD längs 75 Mile Beach',p:[P.lmk,P.eur,P.hook,P.rbw],d:'ca 3 h med lågvatten',pr:'ingår i turen'},
+  {m:'bus',t:'Buss Rainbow Beach → Noosa',p:[P.rbw,[-26.19,152.98],P.noo],d:'ca 2,5–3 h',pr:'ingår i passet'}],
+ [{m:'bus',t:'Greyhound Noosa → Brisbane',p:[P.noo,P.cal,P.bne],d:'ca 2,5 h',pr:'ingår i passet'}],
+ [{m:'bus',t:'Greyhound Brisbane → Byron Bay',p:[P.bne,P.gc,P.byr],d:'ca 3 h',pr:'ingår i passet'}],
+ [{m:'bus',t:'Shuttle Byron → Ballina flygplats',p:[P.byr,P.bal],d:'ca 40 min',pr:'ca 20–30 AUD'},
+  {m:'plane',t:'Flyg Ballina → Sydney',p:[P.bal,P.syd_ap],arc:1,d:'ca 1 h 25 min, direkt',pr:'ca 60–130 AUD enkel'},
+  {m:'car',t:'Tåg/taxi in till stan',p:[P.syd_ap,P.syd],d:'ca 20 min',pr:'tåg ca 20 AUD'}],
+ [{m:'car',t:'Hyrbil Sydney → Blue Mountains',p:[P.syd,[-33.80,150.90],P.kat],d:'ca 1,5–2 h',pr:'ca 40–80 AUD/dag',how:CAR_SYD}],
+ [{m:'car',t:'Hyrbil Blue Mountains → Hunter Valley',p:[P.kat,[-33.30,150.85],P.pok],d:'ca 3 h',pr:'samma hyrbil',how:'<b>Tips:</b> kör via Bells Line of Road – snyggare än motorvägen. Bestäm vem som kör efter vinprovningen, eller boka en guidad vingårdstur på plats. Gränsen i Australien är 0,5 promille.'}],
+ [{m:'car',t:'Hyrbil tillbaka till Sydney',p:[P.pok,[-33.40,151.25],P.sydfood],d:'ca 2,5 h',pr:'lämna bilen 22 feb'}],
+ [{m:'plane',t:'Sydney → Arlanda',p:[P.syd_ap,P.sin,P.arn],arc:1,d:'ca 24–28 h, 1–2 byten',pr:'ca 6 000–10 000 kr enkel'}]
+];
+
 const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);countUp(e.target)}}},{rootMargin:'0px 0px -12% 0px'});
-document.querySelectorAll('.reveal').forEach(el=>rm?el.classList.add('in'):io.observe(el));
-function countUp(el){const n=el.querySelector&&el.querySelector('.n[data-to]');if(!n||rm)return;const to=+n.dataset.to,pre=n.dataset.pre||'',t0=performance.now();const fmt=v=>pre+Math.round(v).toLocaleString('sv-SE');const step=t=>{const k=Math.min(1,(t-t0)/1100),e=1-Math.pow(1-k,3);n.textContent=fmt(to*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
-const sec=document.getElementById('kusten'),route=document.getElementById('route');
-const arts=[...document.querySelectorAll('.stop')],dots=[...document.querySelectorAll('#dots circle')],labels=[...document.querySelectorAll('#labels text')];
-const pill=document.getElementById('pill');
-const names=arts.map(a=>a.querySelector('h3').textContent);
-let ticking=false;
-const update=()=>{ticking=false;const vh=innerHeight,r=sec.getBoundingClientRect();
-let act=-1,frac=0;arts.forEach((a,i)=>{const b=a.getBoundingClientRect();if(b.top<vh*.55){act=i;frac=Math.min(1,(vh*.55-b.top)/b.height)}});
-const p=act<0?0:Math.min(1,(act+frac)/arts.length);route.style.strokeDashoffset=String(1000*(1-p));
-dots.forEach((d,i)=>{d.classList.toggle('on',i===act);d.classList.toggle('past',i<act)});
-labels.forEach((l,i)=>l.classList.toggle('on',i===act));
-const show=act>=0&&r.bottom>vh*.6&&innerWidth<=900;pill.classList.toggle('show',show);
-if(act>=0)pill.textContent='Stopp '+(act+1)+' av '+arts.length+' · '+names[act];};
-addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(update)}},{passive:true});
-addEventListener('resize',update);update();
+let SPEED=1;
+const T=ms=>rm?Math.min(ms,400):ms*SPEED;
+
+// geometry ([lat,lng])
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function arcPts(a,b,n=90){const mid=lerp(a,b,.5),dx=b[1]-a[1],dy=b[0]-a[0],k=.2;const c=[mid[0]+dx*k,mid[1]-dy*k];const out=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;out.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}return out}
+function densify(pts){const out=[pts[0]];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],n=Math.max(10,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*14));for(let j=1;j<=n;j++)out.push(lerp(a,b,j/n))}return out}
+function segPts(s){if(!s._p){let p=[];if(s.arc){for(let i=1;i<s.p.length;i++){const a=arcPts(s.p[i-1],s.p[i]);p=p.concat(i>1?a.slice(1):a)}}else p=densify(s.p);s._p=p}return s._p}
+const ll=p=>[p[1],p[0]];
+function cumLen(pts){const c=[0];for(let i=1;i<pts.length;i++)c.push(c[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return c}
+function bearing(a,b){const r=Math.PI/180,f1=a[0]*r,f2=b[0]*r,dl=(b[1]-a[1])*r;return Math.atan2(Math.sin(dl)*Math.cos(f2),Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl))/r}
+
+// styles
+const SAT={version:8,sources:{
+ sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Bilder © Esri, Maxar, Earthstar Geographics'},
+ lbl:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19}},
+ layers:[{id:'bg',type:'background',paint:{'background-color':'#0B2A3A'}},{id:'sat',type:'raster',source:'sat',paint:{'raster-saturation':.15,'raster-contrast':.08,'raster-fade-duration':200}},{id:'lbl',type:'raster',source:'lbl',paint:{'raster-opacity':.9}}]};
+const VECT='https://tiles.openfreemap.org/styles/liberty';
+let isSat=true;
+
+const map=new maplibregl.Map({container:'map',style:SAT,center:ll(P.arn),zoom:3,attributionControl:{compact:true},maxPitch:70,fadeDuration:150});
+map.addControl(new maplibregl.NavigationControl({showCompass:true,visualizePitch:true}),'bottom-right');
+
+let trailFC={type:'FeatureCollection',features:[]};
+let liveFC={type:'FeatureCollection',features:[]};
+let liveMode='bus';
+function addOverlay(){
+ if(!map.getSource('trail'))map.addSource('trail',{type:'geojson',data:trailFC});
+ if(!map.getSource('live'))map.addSource('live',{type:'geojson',data:liveFC});
+ if(!map.getLayer('trail-case'))map.addLayer({id:'trail-case',type:'line',source:'trail',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'rgba(6,22,31,.55)','line-width':['+',['get','w'],4]}});
+ Object.entries(MODES).forEach(([k,M])=>{const id='trail-'+k;if(map.getLayer(id))return;const paint={'line-color':M.line,'line-width':M.w};if(M.dash)paint['line-dasharray']=M.dash;map.addLayer({id,type:'line',source:'trail',filter:['==',['get','m'],k],layout:{'line-cap':M.dash?'butt':'round','line-join':'round'},paint})});
+ if(!map.getLayer('live-case'))map.addLayer({id:'live-case',type:'line',source:'live',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'rgba(6,22,31,.55)','line-width':9}});
+ Object.entries(MODES).forEach(([k,M])=>{const id='live-'+k;if(map.getLayer(id))return;const paint={'line-color':M.line,'line-width':M.w+1};if(M.dash)paint['line-dasharray']=M.dash;map.addLayer({id,type:'line',source:'live',filter:['==',['get','m'],k],layout:{'line-cap':M.dash?'butt':'round','line-join':'round'},paint})});
+}
+let ready=false;const whenReady=[];
+map.on('load',()=>{addOverlay();ready=true;whenReady.splice(0).forEach(f=>f())});
+map.on('style.load',()=>{if(ready){addOverlay();map.getSource('trail').setData(trailFC);map.getSource('live').setData(liveFC)}});
+$('layers').onclick=()=>{isSat=!isSat;map.setStyle(isSat?SAT:VECT);$('layers').textContent=isSat?'Karta':'Satellit'};
+
+function setTrailUpTo(k){trailFC={type:'FeatureCollection',features:[]};for(let i=1;i<=k;i++)(LEGS[i]||[]).forEach(s=>trailFC.features.push({type:'Feature',properties:{m:s.m,w:MODES[s.m].w},geometry:{type:'LineString',coordinates:segPts(s).map(ll)}}));const src=map.getSource('trail');if(src)src.setData(trailFC)}
+function pushTrail(s){trailFC.features.push({type:'Feature',properties:{m:s.m,w:MODES[s.m].w},geometry:{type:'LineString',coordinates:segPts(s).map(ll)}});const src=map.getSource('trail');if(src)src.setData(trailFC)}
+function setLive(m,coords){liveFC={type:'FeatureCollection',features:coords&&coords.length>1?[{type:'Feature',properties:{m},geometry:{type:'LineString',coordinates:coords}}]:[]};const src=map.getSource('live');if(src)src.setData(liveFC)}
+
+// pins
+let pinMarkers=[];
+function drawPins(upto){pinMarkers.forEach(m=>m.remove());pinMarkers=[];STOPS.forEach((s,i)=>{if(i>upto||s.home)return;const now=i===upto;const el=document.createElement('div');el.className='pinw'+(now?' now':'');el.innerHTML=`<span class="pin${now?' now':''}"></span><span class="plab"></span>`;el.querySelector('.plab').textContent=s.name;el.title=s.name;el.onclick=e=>{e.stopPropagation();jump(i)};pinMarkers.push(new maplibregl.Marker({element:el,anchor:'left',offset:[-8,0]}).setLngLat(ll(s.ll)).addTo(map))})}
+
+// vehicle
+let veh=null;
+function makeVeh(m){const M=MODES[m];const el=document.createElement('div');el.className='veh';el.style.setProperty('--c',M.c);el.innerHTML=svgIc(M.ic);return new maplibregl.Marker({element:el,rotationAlignment:M.ic==='plane'?'map':'viewport',pitchAlignment:'viewport'})}
+function killVeh(){if(veh){veh.remove();veh=null}}
+
+// leg panel
+function showLeg(i,j){const s=LEGS[i][j],M=MODES[s.m];$('lIc').style.background=M.c;$('lIc').innerHTML=svgIc(M.ic);$('lKind').textContent=M.name+(LEGS[i].length>1?` · del ${j+1} av ${LEGS[i].length}`:'');$('lTitle').textContent=s.t;
+ $('lFacts').innerHTML='';[['Restid',s.d],['Pris',s.pr]].forEach(([k,v])=>{if(!v)return;const d=document.createElement('div');d.className='fact';const b=document.createElement('b');b.textContent=k;d.appendChild(b);d.appendChild(document.createTextNode(v));$('lFacts').appendChild(d)});
+ if(s.how){$('lHow').style.display='';$('lHow').innerHTML=s.how}else $('lHow').style.display='none';
+ $('lSteps').innerHTML=LEGS[i].length>1?LEGS[i].map((_,k)=>`<i class="${k<j?'done':k===j?'on':''}"></i>`).join(''):'';
+ $('leg').classList.add('show')}
+function hideLeg(){$('leg').classList.remove('show')}
+
+// stop card
+function showCard(i){const s=STOPS[i];const img=$('cImg'),fig=img.parentNode;
+ if(s.photo){fig.style.display='';img.onerror=()=>{fig.style.display='none'};img.src=fp(s.photo[0]);img.alt=s.name;$('cCred').href=fpage(s.photo[0]);$('cCred').textContent=(s.photo[1]?'Foto: '+s.photo[1]+' · ':'')+'Wikimedia Commons';img.style.animation='none';void img.offsetWidth;img.style.animation=''}else fig.style.display='none';
+ $('cEye').textContent=s.eye;$('cHand').textContent=s.hand;$('cTitle').textContent=s.name;$('cLead').textContent=s.lead;
+ $('cMust').innerHTML='';s.must.forEach(m=>{const li=document.createElement('li');li.textContent=m;$('cMust').appendChild(li)});
+ const leg=LEGS[i];if(leg){$('cRoute').style.display='';$('cRoute').textContent='Hit: '+leg.map(x=>MODES[x.m].name+' '+x.d.replace(/^ca /,'')).join(' → ')}else $('cRoute').style.display='none';
+ $('card').classList.add('show')}
+function hideCard(){$('card').classList.remove('show')}
+
+// dots
+STOPS.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',(i+1)+'. '+s.name);b.title=s.name;b.onclick=()=>jump(i);$('dots').appendChild(b)});
+function updDots(k){[...$('dots').children].forEach((b,i)=>{b.classList.toggle('on',i===k);b.classList.toggle('done',i<k)});const on=$('dots').children[k];if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'})}
+['plane','bus','boat','sail','car','small'].forEach(k=>{const d=document.createElement('span');d.innerHTML=`<i style="background:${MODES[k].c}"></i>`;d.appendChild(document.createTextNode(MODES[k].name));$('legend').appendChild(d)});
+
+// camera
+let cur=0,playing=false,token=0,holdT=null;
+const wait=ms=>new Promise(r=>{holdT=setTimeout(r,ms)});
+const pad=()=>{const lh=$('leg').offsetHeight||160;return innerWidth<700?{top:lh+80,bottom:110,left:40,right:40}:{top:110,bottom:110,left:460,right:100}};
+function camBounds(pts,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));const d=T(2000);map.fitBounds(b,{padding:pad(),maxZoom:10.5,duration:d,pitch:20,bearing:0,essential:true});setTimeout(res,d+120)})}
+function camStop(s,tk){return new Promise(res=>{if(tk!==token)return res();const d=T(s.home?3000:2800);const mobile=innerWidth<700;
+ map.flyTo({center:ll(s.ll),zoom:s.z-(mobile?.6:0),pitch:s.home?0:55,bearing:s.home?0:-18,duration:d,essential:true,padding:mobile?{top:60,bottom:Math.round(innerHeight*.42),left:0,right:0}:{top:0,bottom:0,left:440,right:0}});
+ setTimeout(()=>{if(tk===token&&!s.home&&!rm)map.easeTo({bearing:12,duration:14000,easing:t=>t});res()},d+80)})}
+
+function animSeg(s,tk){return new Promise(res=>{if(tk!==token)return res();const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;
+ const base=s.m==='plane'?3400:s.m==='small'?2600:2400,dur=T(Math.min(5200,Math.max(base,base*.6+total*90)));
+ killVeh();veh=makeVeh(s.m).setLngLat(ll(pts[0])).addTo(map);
+ const t0=performance.now();let idx=0;
+ const step=now=>{if(tk!==token){setLive(s.m,null);return res()}const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,target=e*total;
+  while(idx<cl.length-2&&cl[idx+1]<target)idx++;const a=pts[idx],b=pts[idx+1]||a,sl=(cl[idx+1]-cl[idx])||1,f=Math.min(1,(target-cl[idx])/sl),pos=lerp(a,b,f);
+  veh.setLngLat(ll(pos));if(MODES[s.m].ic==='plane'&&veh.setRotation)veh.setRotation(bearing(a,b));
+  setLive(s.m,pts.slice(0,idx+1).concat([pos]).map(ll));
+  if(k<1)requestAnimationFrame(step);else{setLive(s.m,null);pushTrail(s);res()}};
+ requestAnimationFrame(step)})}
+
+async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();updDots(i);drawPins(i-1);setTrailUpTo(i-1);setLive('bus',null);
+ const legs=LEGS[i];
+ for(let j=0;j<legs.length;j++){if(tk!==token)return;const s=legs[j];showLeg(i,j);await camBounds(segPts(s),tk);if(tk!==token)return;await new Promise(r=>setTimeout(r,T(500)));await animSeg(s,tk);if(tk!==token)return;await new Promise(r=>setTimeout(r,T(s.how?1600:700)))}
+ if(tk!==token)return;killVeh();hideLeg();
+ const st=STOPS[i];await camStop(st,tk);if(tk!==token)return;drawPins(i);showCard(i);
+ if(st.home){setTimeout(()=>{if(tk!==token)return;const b=new maplibregl.LngLatBounds();STOPS.slice(2,15).forEach(s=>b.extend(ll(s.ll)));map.fitBounds(b,{padding:pad(),duration:T(3500),pitch:0})},T(5000));setPlaying(false);return}
+ if(playing){await wait(T(8500));if(tk===token&&playing)playLeg(cur+1)}}
+
+function jump(i){const tk=++token;cur=i;clearTimeout(holdT);killVeh();hideLeg();hideCard();updDots(i);setTrailUpTo(i);setLive('bus',null);drawPins(i);
+ camStop(STOPS[i],tk).then(()=>{if(tk!==token)return;showCard(i);if(playing&&!STOPS[i].home)wait(T(8500)).then(()=>{if(tk===token&&playing)playLeg(cur+1)})})}
+
+function setPlaying(p){playing=p;$('play').setAttribute('aria-label',p?'Pausa':'Spela');$('playIc').innerHTML=p?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 5v14l12-7z"/>'}
+$('play').onclick=()=>{if(playing){setPlaying(false);clearTimeout(holdT)}else{setPlaying(true);if(STOPS[cur].home)jump(0);else if($('card').classList.contains('show'))playLeg(cur+1)}};
+$('next').onclick=()=>{if(cur<STOPS.length-1)playLeg(cur+1)};
+$('prev').onclick=()=>{if(cur>0)jump(cur-1)};
+const SPEEDS=[[1,'lugnt'],[.65,'snabbt'],[1.5,'långsamt']];let si=0;
+$('speed').onclick=()=>{si=(si+1)%SPEEDS.length;SPEED=SPEEDS[si][0];$('speed').textContent='Tempo: '+SPEEDS[si][1]};
+addEventListener('keydown',e=>{if(!$('intro').classList.contains('hide'))return;if(e.key==='ArrowRight'){e.preventDefault();$('next').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click()}else if(e.key===' '){e.preventDefault();$('play').click()}});
+map.on('dragstart',()=>{if(playing){setPlaying(false);clearTimeout(holdT)}});
+
+$('start').onclick=()=>{$('intro').classList.add('hide');setPlaying(true);const go=()=>jump(0);ready?go():whenReady.push(go)};
+updDots(0);
 }
 </script>
 </body>

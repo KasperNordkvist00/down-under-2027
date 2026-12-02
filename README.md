@@ -1,7 +1,8 @@
 # Down Under 2027
 
-Vår reseplan jan–feb 2027: en vecka på Phu Quoc, sen sju veckor längs Australiens östkust – Daintree, dykvecka i Cairns, öarna, Brisbane, Byron, Sydney, Blue Mountains och Hunter Valley.
+En resefilm på kartan: en vecka på Phu Quoc, sen sju veckor längs Australiens östkust – Daintree, dykvecka i Cairns, öarna, Brisbane, Byron, Sydney, Blue Mountains och Hunter Valley. Restid och ungefärligt pris för varje sträcka.
 
-Sidan: https://kaspernordkvist00.github.io/down-under-2027/
+- Filmen: https://kaspernordkvist00.github.io/down-under-2027/
+- Hela planen: https://kaspernordkvist00.github.io/down-under-2027/plan.html
 
-Foton från Wikimedia Commons (fotograf anges på varje bild).
+Karta: MapLibre GL, satellitbilder © Esri, kartan © OpenFreeMap/OpenStreetMap. Foton från Wikimedia Commons (fotograf anges på varje bild). Tider och priser är ungefärliga.
