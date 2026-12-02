@@ -205,7 +205,7 @@ body.at .card p.lead{display:none}
 <div class="load"><i id="loadbar"></i></div><p class="loadtxt" id="loadtxt">Laddar satellitkartan …</p>
 <a class="alt" href="plan.html">eller läs hela planen</a>
 <div class="legend" id="legend"></div>
-<p class="fine">Tider och priser är ungefärliga, per person och i australiska dollar (AUD) om inget annat står. Kolla alltid vid bokning.</p>
+<p class="fine">Tider och priser är ungefärliga, per person och i svenska kronor (1 AUD ≈ 6,70 kr, dec 2026). Kolla alltid vid bokning.</p>
 </div>
 </div>
 
@@ -249,7 +249,7 @@ const STOPS=[
  {ll:P.arn,z:9,name:'Arlanda',eye:'Avresa · 31 dec',hand:'Hej då, snö!',lead:'Vi lämnar mörka Stockholm på nyårsafton – ofta billigare flyg – och flyger söderut mot värmen.',must:['Byte i Mellanöstern eller Asien','Nyår någonstans över molnen'],photo:null},
  {ll:P.pqc,z:12,name:'Phu Quoc, Vietnam',eye:'Asienstopp · 1–7 jan · 6 nätter',hand:'Strand först!',lead:'Mitt i torrsäsongen: sol, lugnt hav och runt 25–30 grader.',must:['Sao Beach – vit sand och turkost vatten','Linbanan över havet till Hon Thom','Solnedgång i Sunset Town'],photo:['Star Beach (Bãi Sao).jpg','']},
  {ll:P.ct,z:12,name:'Cairns & Daintree',eye:'Stopp 1 · 8–12 jan · 4 nätter',hand:'Djungeltrek!',lead:'Världens äldsta tropiska regnskog, där djungeln möter revet vid Cape Tribulation.',must:['Krokodilspaning på Daintree River','Guidad djungeltrek och nattvandring','Mount Sorrow Ridge – 7 km till 680 m'],photo:['Cape tribulation.jpg','']},
- {ll:P.reef,z:11,name:'Dykvecka på revet',eye:'Stopp 2 · 12–18 jan · 6 nätter',hand:'Bli certifierade dykare',lead:'Två dagar teori och pool i Cairns, sen tre dagar och två nätter på en dykbåt ute på Outer Reef.',must:['PADI Open Water – upp till 9 dyk','Nattdyk och sova ombord','Kurs från ca 1 360 AUD/person inkl. båten'],photo:['Coral Outcrop Flynn Reef.jpg','Toby Hudson']},
+ {ll:P.reef,z:11,name:'Dykvecka på revet',eye:'Stopp 2 · 12–18 jan · 6 nätter',hand:'Bli certifierade dykare',lead:'Två dagar teori och pool i Cairns, sen tre dagar och två nätter på en dykbåt ute på Outer Reef.',must:['PADI Open Water – upp till 9 dyk','Nattdyk och sova ombord','Kurs från ca 9 100 kr/person inkl. båten'],photo:['Coral Outcrop Flynn Reef.jpg','Toby Hudson']},
  {ll:P.mag,z:12.5,name:'Magnetic Island',eye:'Stopp 3 · 18–21 jan · 3 nätter',hand:'Koalor i träden',lead:'Granitklippor, lugna vikar och vilda koalor längs Forts Walk.',must:['Forts Walk','Solnedgång i Horseshoe Bay','Kör runt ön i en öppen hyrbil'],photo:['Horseshoe Bay Stevage.jpg','Stevage']},
  {ll:P.wh,z:12.5,name:'Whitsundays',eye:'Stopp 4 · 21–25 jan · 4 nätter',hand:'Sova på båten!',lead:'74 öar i turkost vatten – och Whitehaven Beach, där sanden gnisslar under fötterna.',must:['Segla 2 dagar / 2 nätter','Utsikten över Hill Inlet','Snorkla på kantreven'],photo:['Whitehaven Beach, Whitsunday Island, Queensland.jpg','Slug69']},
  {ll:P.lei,z:14,name:'Lady Elliot Island',eye:'Stopp 5 · 25–28 jan · 3 nätter',hand:'Simma med mantor',lead:'Revets sydligaste korallö – mantornas hem. I januari kläcks sköldpaddsungarna.',must:['Dyka med mantor och sköldpaddor','Sköldpaddor som lägger ägg på kvällen','Surf i Agnes Water på vägen'],photo:['Lady Elliot Island SVII.jpg','Underwater Earth / Catlin Seaview Survey']},
@@ -265,36 +265,36 @@ const STOPS=[
 ];
 
 
-const CAR_SYD='<b>Så gör ni:</b> hyr bil 18–22 feb på Sydney flygplats eller i stan – jämför på t.ex. DiscoverCars. Räkna med ca 40–80 AUD/dag + bensin. Vänstertrafik och oftast automat. Ta med körkortet och kolla om ni behöver internationellt körkortstillstånd. Vägtullar i Sydney dras automatiskt via hyrbilens e-tag.';
+const CAR_SYD='<b>Så gör ni:</b> hyr bil 18–22 feb på Sydney flygplats eller i stan – jämför på t.ex. DiscoverCars. Räkna med ca 250–550 kr/dag + bensin. Vänstertrafik och oftast automat. Ta med körkortet och kolla om ni behöver internationellt körkortstillstånd. Vägtullar i Sydney dras automatiskt via hyrbilens e-tag.';
 // legs[i] = segments from STOPS[i-1] to STOPS[i]
 const LEGS=[null,
  [{m:'plane',t:'Arlanda → Phu Quoc',p:[P.arn,P.pqc],arc:1,d:'ca 18–24 h, 1–2 byten',pr:'ca 6 000–9 000 kr enkel'}],
  [{m:'plane',t:'Phu Quoc → Singapore',p:[P.pqc,P.sin],arc:1,d:'ca 2 h',pr:'ca 1 000–2 000 kr'},
   {m:'plane',t:'Singapore → Cairns',p:[P.sin,P.cns],arc:1,d:'ca 6 h 20 min, direkt',pr:'ca 2 500–5 000 kr'},
-  {m:'car',t:'Bil Cairns → Cape Tribulation',p:[P.cns,P.pd,P.dfe,P.ct],d:'ca 2,5 h + kabelfärja',pr:'ca 50–80 AUD/dag',how:'<b>Så gör ni:</b> hyr bil på Cairns flygplats i 4 dagar. Kör Captain Cook Highway via Port Douglas och ta Daintree-färjan över floden – vägen är asfalterad hela vägen till Cape Tribulation, ingen 4WD behövs. Vill ni slippa köra finns guidade dagsturer från Cairns.'}],
+  {m:'car',t:'Bil Cairns → Cape Tribulation',p:[P.cns,P.pd,P.dfe,P.ct],d:'ca 2,5 h + kabelfärja',pr:'ca 350–550 kr/dag',how:'<b>Så gör ni:</b> hyr bil på Cairns flygplats i 4 dagar. Kör Captain Cook Highway via Port Douglas och ta Daintree-färjan över floden – vägen är asfalterad hela vägen till Cape Tribulation, ingen 4WD behövs. Vill ni slippa köra finns guidade dagsturer från Cairns.'}],
  [{m:'car',t:'Bil tillbaka till Cairns',p:[P.ct,P.dfe,P.pd,P.cns],d:'ca 2,5 h',pr:'lämna bilen i Cairns'},
   {m:'boat',t:'Dykbåt ut till Outer Reef',p:[P.cns,[-16.8,146.0],P.reef],d:'ca 2 h',pr:'ingår i dykkursen'}],
  [{m:'boat',t:'Dykbåten tillbaka till Cairns',p:[P.reef,[-16.8,146.0],P.cns],d:'ca 2 h',pr:'ingår'},
   {m:'bus',t:'Greyhound Cairns → Townsville',p:[P.cns,P.inn,P.card,P.tsv],d:'ca 5 h',pr:'ingår i Whimit-passet'},
-  {m:'ferry',t:'Färja Townsville → Magnetic Island',p:[P.tsv,P.mag],d:'ca 20 min',pr:'ca 20–25 AUD enkel'}],
- [{m:'ferry',t:'Färja tillbaka till Townsville',p:[P.mag,P.tsv],d:'ca 20 min',pr:'ca 20–25 AUD'},
-  {m:'bus',t:'Greyhound Townsville → Airlie Beach',p:[P.tsv,P.bow,P.air],d:'ca 4 h 15 min',pr:'ingår i passet (annars från ca 53 AUD)'},
-  {m:'sail',t:'Segling ut i Whitsundays',p:[P.air,[-20.18,148.92],P.wh],d:'2 dagar / 2 nätter',pr:'ca 600–900 AUD inkl. mat'}],
+  {m:'ferry',t:'Färja Townsville → Magnetic Island',p:[P.tsv,P.mag],d:'ca 20 min',pr:'ca 130–170 kr enkel'}],
+ [{m:'ferry',t:'Färja tillbaka till Townsville',p:[P.mag,P.tsv],d:'ca 20 min',pr:'ca 130–170 kr'},
+  {m:'bus',t:'Greyhound Townsville → Airlie Beach',p:[P.tsv,P.bow,P.air],d:'ca 4 h 15 min',pr:'ingår i passet (annars från ca 350 kr)'},
+  {m:'sail',t:'Segling ut i Whitsundays',p:[P.air,[-20.18,148.92],P.wh],d:'2 dagar / 2 nätter',pr:'ca 4 000–6 000 kr inkl. mat'}],
  [{m:'sail',t:'Segling tillbaka till Airlie Beach',p:[P.wh,[-20.3,148.88],P.air],d:'ingår i seglingen',pr:'–'},
   {m:'bus',t:'Nattbuss Airlie Beach → Agnes Water',p:[P.air,P.mky,P.rok,P.gla,P.agn],d:'ca 10 h',pr:'ingår i passet'},
   {m:'bus',t:'Buss Agnes Water → Bundaberg',p:[P.agn,P.bnd],d:'ca 1,5 h',pr:'ingår i passet'},
-  {m:'small',t:'Småplan Bundaberg → Lady Elliot',p:[P.bnd,P.lei],arc:1,d:'ca 30 min',pr:'ca 540 AUD t/r (2026)'}],
+  {m:'small',t:'Småplan Bundaberg → Lady Elliot',p:[P.bnd,P.lei],arc:1,d:'ca 30 min',pr:'ca 3 600 kr t/r (2026)'}],
  [{m:'small',t:'Småplan Lady Elliot → Hervey Bay',p:[P.lei,P.hvb],arc:1,d:'ca 40 min',pr:'ingår i tur/retur'},
   {m:'ferry',t:'Färja Hervey Bay → K’gari',p:[P.hvb,P.kfb],d:'ca 50 min',pr:'ingår i 4WD-turen'},
-  {m:'wd',t:'4WD till Lake McKenzie',p:[P.kfb,P.lmk],d:'ca 30 min',pr:'2–3 dagars guidad tur, ca 400–600 AUD',how:'<b>Så gör ni:</b> boka en guidad 4WD-tur med övernattning från Hervey Bay – ingen egen körning i sanden. Att köra själv kräver vana, särskilt tillstånd och koll på tidvattnet.'}],
+  {m:'wd',t:'4WD till Lake McKenzie',p:[P.kfb,P.lmk],d:'ca 30 min',pr:'2–3 dagars guidad tur, ca 2 700–4 000 kr',how:'<b>Så gör ni:</b> boka en guidad 4WD-tur med övernattning från Hervey Bay – ingen egen körning i sanden. Att köra själv kräver vana, särskilt tillstånd och koll på tidvattnet.'}],
  [{m:'wd',t:'4WD längs 75 Mile Beach',p:[P.lmk,P.eur,P.hook,P.rbw],d:'ca 3 h med lågvatten',pr:'ingår i turen'},
   {m:'bus',t:'Buss Rainbow Beach → Noosa',p:[P.rbw,[-26.19,152.98],P.noo],d:'ca 2,5–3 h',pr:'ingår i passet'}],
  [{m:'bus',t:'Greyhound Noosa → Brisbane',p:[P.noo,P.cal,P.bne],d:'ca 2,5 h',pr:'ingår i passet'}],
  [{m:'bus',t:'Greyhound Brisbane → Byron Bay',p:[P.bne,P.gc,P.byr],d:'ca 3 h',pr:'ingår i passet'}],
- [{m:'bus',t:'Shuttle Byron → Ballina flygplats',p:[P.byr,P.bal],d:'ca 40 min',pr:'ca 20–30 AUD'},
-  {m:'plane',t:'Flyg Ballina → Sydney',p:[P.bal,P.syd_ap],arc:1,d:'ca 1 h 25 min, direkt',pr:'ca 60–130 AUD enkel'},
-  {m:'car',t:'Tåg/taxi in till stan',p:[P.syd_ap,P.syd],d:'ca 20 min',pr:'tåg ca 20 AUD'}],
- [{m:'car',t:'Hyrbil Sydney → Blue Mountains',p:[P.syd,[-33.80,150.90],P.kat],d:'ca 1,5–2 h',pr:'ca 40–80 AUD/dag',how:CAR_SYD}],
+ [{m:'bus',t:'Shuttle Byron → Ballina flygplats',p:[P.byr,P.bal],d:'ca 40 min',pr:'ca 130–200 kr'},
+  {m:'plane',t:'Flyg Ballina → Sydney',p:[P.bal,P.syd_ap],arc:1,d:'ca 1 h 25 min, direkt',pr:'ca 400–850 kr enkel'},
+  {m:'car',t:'Tåg/taxi in till stan',p:[P.syd_ap,P.syd],d:'ca 20 min',pr:'tåg ca 130 kr'}],
+ [{m:'car',t:'Hyrbil Sydney → Blue Mountains',p:[P.syd,[-33.80,150.90],P.kat],d:'ca 1,5–2 h',pr:'ca 250–550 kr/dag',how:CAR_SYD}],
  [{m:'car',t:'Hyrbil Blue Mountains → Hunter Valley',p:[P.kat,[-33.30,150.85],P.pok],d:'ca 3 h',pr:'samma hyrbil',how:'<b>Tips:</b> kör via Bells Line of Road – snyggare än motorvägen. Bestäm vem som kör efter vinprovningen, eller boka en guidad vingårdstur på plats. Gränsen i Australien är 0,5 promille.'}],
  [{m:'car',t:'Hyrbil tillbaka till Sydney',p:[P.pok,[-33.40,151.25],P.sydfood],d:'ca 2,5 h',pr:'lämna bilen 22 feb'}],
  [{m:'plane',t:'Sydney → Arlanda',p:[P.syd_ap,P.sin,P.arn],arc:1,d:'ca 24–28 h, 1–2 byten',pr:'ca 6 000–10 000 kr enkel'}]
