@@ -49,7 +49,7 @@ h1,h2,h3{font-family:'Oswald',Tahoma,sans-serif;font-weight:600;margin:0;line-he
 .legsteps i.done{background:#FFB38A}
 
 /* vehicle + pins */
-.veh{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--c);border:3px solid #F4EEE2;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.veh{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--c);border:3px solid #F4EEE2;box-shadow:0 4px 10px rgba(0,0,0,.45);will-change:transform}
 .veh svg{width:26px;height:26px}
 .pinw{display:flex;align-items:center;gap:6px;cursor:pointer}
 .pin{width:16px;height:16px;border-radius:50%;background:var(--coral);border:3px solid #F4EEE2;flex:none}
@@ -122,7 +122,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offse
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .thumbs span{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(6,22,31,.85),rgba(6,22,31,0));font-size:10.5px;padding:10px 5px 3px;text-align:left;line-height:1.15}
 .thumbs .vid{display:grid;place-items:center;background:#FF7A50;color:#0E2A38;font-size:13px;border-color:#FF7A50}
-body.at .card{background:rgba(11,42,58,.82);backdrop-filter:blur(6px)}
+body.at .card{background:rgba(11,42,58,.88)}
 body.at .top{background:none}
 @media(max-width:700px){
 .thumbs{left:10px;right:10px;max-width:none;top:112px;bottom:auto}
@@ -318,7 +318,7 @@ const MEDIA=[
 
 const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let SPEED=1;
-const T=ms=>rm?Math.min(ms,400):ms*SPEED;
+const T=ms=>ms*SPEED;
 
 // geometry ([lat,lng])
 const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
@@ -337,7 +337,7 @@ const SAT={version:8,sources:{
 const VECT='https://tiles.openfreemap.org/styles/liberty';
 let isSat=true;
 
-const map=new maplibregl.Map({container:'map',style:SAT,center:ll(P.arn),zoom:3,bearing:0,pitch:0,attributionControl:{compact:true},maxPitch:0,pitchWithRotate:false,dragRotate:false,fadeDuration:150});
+const map=new maplibregl.Map({container:'map',style:SAT,center:ll(P.arn),zoom:3,bearing:0,pitch:0,attributionControl:{compact:true},maxPitch:0,pitchWithRotate:false,dragRotate:false,fadeDuration:100,pixelRatio:Math.min(window.devicePixelRatio||1,innerWidth>1600?1.25:1.75),maxTileCacheSize:400});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
 if(map.dragRotate)map.dragRotate.disable();if(map.touchZoomRotate&&map.touchZoomRotate.disableRotation)map.touchZoomRotate.disableRotation();if(map.touchPitch)map.touchPitch.disable();
 
@@ -407,7 +407,7 @@ function showPhoto(i,k){const g=MEDIA[i].g||[];if(!g.length)return;k=((k%g.lengt
  imgs.forEach((im,j)=>im.classList.toggle('on',j===k));const x=g[k];$('sCap').textContent=x[2];$('sCap').style.display='';
  $('sCred').innerHTML='';const a=document.createElement('a');a.href=fpage(x[0]);a.target='_blank';a.rel='noopener';a.textContent=(x[1]?'Foto: '+x[1]+' · ':'')+'Wikimedia Commons';$('sCred').appendChild(a);
  $('sound').style.display='none';[...$('thumbs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==String(k)));sceneIdx=k}
-function photoMode(i,k=0){stopVideo();$('yt').style.display='none';showPhoto(i,k);clearInterval(cycleT);if(!rm)cycleT=setInterval(()=>showPhoto(i,sceneIdx+1),T(4800))}
+function photoMode(i,k=0){stopVideo();$('yt').style.display='none';showPhoto(i,k);clearInterval(cycleT);cycleT=setInterval(()=>showPhoto(i,sceneIdx+1),T(4800))}
 function videoMode(i){const v=MEDIA[i].v;if(!v||!ytReady||!window.YT||!YT.Player){photoMode(i);return}
  clearInterval(cycleT);imgs.forEach(im=>im.classList.remove('on'));stopVideo();$('yt').style.display='';$('sCap').style.display='none';
  $('sCred').innerHTML='';const a=document.createElement('a');a.href='https://www.youtube.com/watch?v='+v[0];a.target='_blank';a.rel='noopener';a.textContent='Video på YouTube';$('sCred').appendChild(a);
@@ -450,11 +450,11 @@ function animSeg(s,tk){return new Promise(async res=>{if(tk!==token)return res()
  const raw=s.m==='plane'?clamp(9000+total*80,9000,16000):s.m==='small'?7000:(s.m==='boat'||s.m==='ferry'||s.m==='sail')?clamp(6000+total*3000,6000,9000):clamp(7000+total*600,7000,12000);
  const dur=T(raw);
  killVeh();veh=makeVeh(s.m).setLngLat(ll(pts[0])).addTo(map);
- const t0=performance.now();let idx=0,camBr=cam?cam.br:0;
+ const t0=performance.now();let idx=0,camBr=cam?cam.br:0,lastLive=0;
  const step=now=>{if(tk!==token){setLive(s.m,null);return res()}const k=Math.min(1,(now-t0)/dur),e=k<.12?(k/.12)*(k/.12)*.06:k>.88?1-((1-k)/.12)*((1-k)/.12)*.06:.06+(k-.12)/.76*.88,target=e*total;
   while(idx<cl.length-2&&cl[idx+1]<target)idx++;const a=pts[idx],b=pts[idx+1]||a,sl=(cl[idx+1]-cl[idx])||1,f=Math.min(1,(target-cl[idx])/sl),pos=lerp(a,b,f);
   veh.setLngLat(ll(pos));const look=pts[Math.min(pts.length-1,idx+14)],br=bearing(pos,look);if(MODES[s.m].ic==='plane'&&veh.setRotation)veh.setRotation(bearing(a,b));
-  setLive(s.m,pts.slice(0,idx+1).concat([pos]).map(ll));
+  if(now-lastLive>80){lastLive=now;setLive(s.m,pts.slice(0,idx+1).concat([pos]).map(ll))}
   if(cam&&!userMoved){if(isFinite(br))camBr+=angDiff(camBr,br)*.015;map.jumpTo({center:ll(pos),bearing:0,pitch:0,zoom:cam.zb,padding:lookPad()})}
   if(k<1)requestAnimationFrame(step);else{setLive(s.m,null);pushTrail(s);res()}};
  requestAnimationFrame(step)})}
