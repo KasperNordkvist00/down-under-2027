@@ -103,6 +103,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offse
 
 @media(max-width:700px){
 .ctrl .speed{display:none}
+#follow{font-size:12px;padding:8px 10px}
 .brand{display:none}
 .leg{top:60px;left:10px;right:10px;width:auto;padding:12px 14px}
 .leg h3{font-size:18px}
@@ -125,6 +126,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offse
 <span class="brand">Down Under 2027</span>
 <span class="sp"></span>
 <a class="pill" href="plan.html">Hela planen</a>
+<button class="pill" id="follow" type="button" aria-pressed="true">Kamera: följ</button>
 <button class="pill" id="layers" type="button">Karta</button>
 </div>
 
@@ -339,20 +341,33 @@ function camStop(s,tk){return new Promise(res=>{if(tk!==token)return res();const
  map.flyTo({center:ll(s.ll),zoom:s.z-(mobile?.6:0),pitch:s.home?0:55,bearing:s.home?0:-18,duration:d,essential:true,padding:mobile?{top:60,bottom:Math.round(innerHeight*.42),left:0,right:0}:{top:0,bottom:0,left:440,right:0}});
  setTimeout(()=>{if(tk===token&&!s.home&&!rm)map.easeTo({bearing:12,duration:14000,easing:t=>t});res()},d+80)})}
 
-function animSeg(s,tk){return new Promise(res=>{if(tk!==token)return res();const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;
- const base=s.m==='plane'?3400:s.m==='small'?2600:2400,dur=T(Math.min(5200,Math.max(base,base*.6+total*90)));
+let FOLLOW=!rm,userMoved=false;
+$('follow').onclick=()=>{FOLLOW=!FOLLOW;$('follow').textContent='Kamera: '+(FOLLOW?'följ':'översikt');$('follow').setAttribute('aria-pressed',String(FOLLOW))};
+function followZoom(pts){const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));let z=6;try{const c=map.cameraForBounds(b,{padding:pad()});if(c&&isFinite(c.zoom))z=c.zoom}catch(e){}return Math.min(12,z+1.6)}
+const angDiff=(a,b)=>((b-a+540)%360)-180;
+function camStart(s,pts,tk){return new Promise(res=>{if(tk!==token)return res();const z=followZoom(pts),j=Math.min(6,pts.length-1),br=bearing(pts[0],pts[j]);const d=T(1700);
+ map.flyTo({center:ll(pts[0]),zoom:z,pitch:58,bearing:br,duration:d,essential:true,padding:{top:0,bottom:0,left:0,right:0}});setTimeout(()=>res({z,br}),d+60)})}
+function animSeg(s,tk){return new Promise(async res=>{if(tk!==token)return res();const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;
+ const follow=FOLLOW&&!userMoved;let cam=null;
+ if(follow)cam=await camStart(s,pts,tk);else{await camBounds(pts,tk);await new Promise(r=>setTimeout(r,T(400)))}
+ if(tk!==token)return res();
+ const base=s.m==='plane'?(follow?5200:3400):s.m==='small'?(follow?3600:2600):(follow?4200:2400),dur=T(Math.min(follow?8000:5200,Math.max(base,base*.6+total*(follow?120:90))));
  killVeh();veh=makeVeh(s.m).setLngLat(ll(pts[0])).addTo(map);
- const t0=performance.now();let idx=0;
+ const t0=performance.now();let idx=0,camBr=cam?cam.br:0;
  const step=now=>{if(tk!==token){setLive(s.m,null);return res()}const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,target=e*total;
   while(idx<cl.length-2&&cl[idx+1]<target)idx++;const a=pts[idx],b=pts[idx+1]||a,sl=(cl[idx+1]-cl[idx])||1,f=Math.min(1,(target-cl[idx])/sl),pos=lerp(a,b,f);
-  veh.setLngLat(ll(pos));if(MODES[s.m].ic==='plane'&&veh.setRotation)veh.setRotation(bearing(a,b));
+  veh.setLngLat(ll(pos));const look=pts[Math.min(pts.length-1,idx+6)],br=bearing(pos,look);if(MODES[s.m].ic==='plane'&&veh.setRotation)veh.setRotation(bearing(a,b));
   setLive(s.m,pts.slice(0,idx+1).concat([pos]).map(ll));
+  if(cam&&!userMoved){if(isFinite(br))camBr+=angDiff(camBr,br)*.04;map.jumpTo({center:ll(pos),bearing:camBr,pitch:58,zoom:cam.z})}
   if(k<1)requestAnimationFrame(step);else{setLive(s.m,null);pushTrail(s);res()}};
  requestAnimationFrame(step)})}
+function camOverview(segs,tk){return new Promise(res=>{if(tk!==token)return res();const b=new maplibregl.LngLatBounds();segs.forEach(s=>segPts(s).forEach(p=>b.extend(ll(p))));const d=T(1800);map.fitBounds(b,{padding:pad(),maxZoom:10.5,duration:d,pitch:30,bearing:0,essential:true});setTimeout(res,d+100)})}
 
 async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();updDots(i);drawPins(i-1);setTrailUpTo(i-1);setLive('bus',null);
  const legs=LEGS[i];
- for(let j=0;j<legs.length;j++){if(tk!==token)return;const s=legs[j];showLeg(i,j);await camBounds(segPts(s),tk);if(tk!==token)return;await new Promise(r=>setTimeout(r,T(500)));await animSeg(s,tk);if(tk!==token)return;await new Promise(r=>setTimeout(r,T(s.how?1600:700)))}
+ userMoved=false;
+ for(let j=0;j<legs.length;j++){if(tk!==token)return;const s=legs[j];showLeg(i,j);await animSeg(s,tk);if(tk!==token)return;await new Promise(r=>setTimeout(r,T(s.how?1600:500)))}
+ if(tk!==token)return;if(FOLLOW&&!userMoved){killVeh();await camOverview(legs,tk);await new Promise(r=>setTimeout(r,T(900)))}
  if(tk!==token)return;killVeh();hideLeg();
  const st=STOPS[i];await camStop(st,tk);if(tk!==token)return;drawPins(i);showCard(i);
  if(st.home){setTimeout(()=>{if(tk!==token)return;const b=new maplibregl.LngLatBounds();STOPS.slice(2,15).forEach(s=>b.extend(ll(s.ll)));map.fitBounds(b,{padding:pad(),duration:T(3500),pitch:0})},T(5000));setPlaying(false);return}
@@ -368,7 +383,7 @@ $('prev').onclick=()=>{if(cur>0)jump(cur-1)};
 const SPEEDS=[[1,'lugnt'],[.65,'snabbt'],[1.5,'långsamt']];let si=0;
 $('speed').onclick=()=>{si=(si+1)%SPEEDS.length;SPEED=SPEEDS[si][0];$('speed').textContent='Tempo: '+SPEEDS[si][1]};
 addEventListener('keydown',e=>{if(!$('intro').classList.contains('hide'))return;if(e.key==='ArrowRight'){e.preventDefault();$('next').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click()}else if(e.key===' '){e.preventDefault();$('play').click()}});
-map.on('dragstart',()=>{if(playing){setPlaying(false);clearTimeout(holdT)}});
+map.on('dragstart',()=>{userMoved=true;if(playing){setPlaying(false);clearTimeout(holdT)}});
 
 $('start').onclick=()=>{$('intro').classList.add('hide');setPlaying(true);const go=()=>jump(0);ready?go():whenReady.push(go)};
 updDots(0);
