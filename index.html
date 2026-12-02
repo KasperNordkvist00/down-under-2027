@@ -438,16 +438,18 @@ const angDiff=(a,b)=>((b-a+540)%360)-180;
 const lookPad=()=>{const lh=$('leg').offsetHeight||150;return innerWidth<700?{top:lh+70,bottom:90,left:0,right:0}:{top:0,bottom:0,left:440,right:0}};
 const zProfile=(zb,k)=>zb;
 const pProfile=k=>42;
-function camStart(s,pts,tk){return new Promise(res=>{if(tk!==token)return res();const zb=followZoom(pts),j=Math.min(10,pts.length-1),br=bearing(pts[0],pts[j]);const d=T(2200);
+function camStart(s,pts,tk){return new Promise(res=>{if(tk!==token)return res();const zb=followZoom(pts),j=Math.min(10,pts.length-1),br=bearing(pts[0],pts[j]);const d=T(2800);
  map.easeTo({center:ll(pts[0]),zoom:zb,pitch:0,bearing:0,duration:d,essential:true,padding:lookPad(),easing:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2});setTimeout(()=>res({zb,br}),d+60)})}
 function animSeg(s,tk){return new Promise(async res=>{if(tk!==token)return res();const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;
  const follow=FOLLOW&&!userMoved;let cam=null;
  if(follow)cam=await camStart(s,pts,tk);else{await camBounds(pts,tk);await new Promise(r=>setTimeout(r,T(400)))}
  if(tk!==token)return res();
- const base=s.m==='plane'?(follow?6500:3400):s.m==='small'?(follow?4200:2600):(follow?5000:2400),dur=T(Math.min(follow?9000:5200,Math.max(base,base*.6+total*(follow?120:90))));
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const raw=s.m==='plane'?clamp(9000+total*80,9000,16000):s.m==='small'?7000:(s.m==='boat'||s.m==='ferry'||s.m==='sail')?clamp(6000+total*3000,6000,9000):clamp(7000+total*600,7000,12000);
+ const dur=T(raw);
  killVeh();veh=makeVeh(s.m).setLngLat(ll(pts[0])).addTo(map);
  const t0=performance.now();let idx=0,camBr=cam?cam.br:0;
- const step=now=>{if(tk!==token){setLive(s.m,null);return res()}const k=Math.min(1,(now-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,target=e*total;
+ const step=now=>{if(tk!==token){setLive(s.m,null);return res()}const k=Math.min(1,(now-t0)/dur),e=k<.12?(k/.12)*(k/.12)*.06:k>.88?1-((1-k)/.12)*((1-k)/.12)*.06:.06+(k-.12)/.76*.88,target=e*total;
   while(idx<cl.length-2&&cl[idx+1]<target)idx++;const a=pts[idx],b=pts[idx+1]||a,sl=(cl[idx+1]-cl[idx])||1,f=Math.min(1,(target-cl[idx])/sl),pos=lerp(a,b,f);
   veh.setLngLat(ll(pos));const look=pts[Math.min(pts.length-1,idx+14)],br=bearing(pos,look);if(MODES[s.m].ic==='plane'&&veh.setRotation)veh.setRotation(bearing(a,b));
   setLive(s.m,pts.slice(0,idx+1).concat([pos]).map(ll));
@@ -459,7 +461,7 @@ function camOverview(segs,tk){return new Promise(res=>{if(tk!==token)return res(
 async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();hideScene();updDots(i);drawPins(i-1);setTrailUpTo(i-1);setLive('bus',null);
  const legs=LEGS[i];
  userMoved=false;
- for(let j=0;j<legs.length;j++){if(tk!==token)return;const s=legs[j];showLeg(i,j);await animSeg(s,tk);if(tk!==token)return;await new Promise(r=>setTimeout(r,T(s.how?1600:500)))}
+ for(let j=0;j<legs.length;j++){if(tk!==token)return;const s=legs[j];showLeg(i,j);await animSeg(s,tk);if(tk!==token)return;await new Promise(r=>setTimeout(r,T(s.how?2500:1200)))}
  if(tk!==token)return;
  if(tk!==token)return;killVeh();hideLeg();
  const st=STOPS[i];await camStop(st,tk);if(tk!==token)return;drawPins(i);showCard(i);setTimeout(()=>{if(tk===token)showScene(i)},T(1400));
