@@ -190,6 +190,11 @@ body.planning .ctrl,body.planning .card,body.planning .leg,body.planning .scene{
 .pnew{margin-top:16px;padding:12px;border-radius:14px;background:rgba(255,215,168,.08)}.pnew h3{margin:0 0 8px;font-size:16px}
 .pnew form{display:flex;flex-direction:column;gap:8px}.pnew select option{color:#0E2A38}.pafter{display:flex;gap:8px;align-items:center;font-size:13px}.pafter select{flex:1}
 .pnew .start{margin:0;font-size:15px;padding:10px 16px;min-height:42px;align-self:flex-start}.phint{font-size:12px;color:#FFD7A8;margin:0}
+.zc{display:none;position:fixed;right:16px;bottom:30px;z-index:8;flex-direction:column;gap:6px}
+body.planning .zc{display:flex}
+.zc button{width:44px;height:44px;border-radius:12px;border:0;background:rgba(9,34,47,.92);color:#F4EEE2;font:700 22px 'DM Sans',Arial;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+body.planning #map{cursor:grab;touch-action:none}body.planning #map:active{cursor:grabbing}
+@media(max-width:700px){.zc{top:64px;bottom:auto;right:10px}.zc button{width:40px;height:40px}}
 </style>
 </head>
 <body>
@@ -230,6 +235,7 @@ body.planning .ctrl,body.planning .card,body.planning .leg,body.planning .scene{
 </div>
 </article>
 
+<div class="zc" aria-label="Zooma kartan"><button type="button" id="zIn" aria-label="Zooma in">+</button><button type="button" id="zOut" aria-label="Zooma ut">−</button><button type="button" id="zFit" aria-label="Visa hela rutten" title="Visa hela rutten">⤢</button></div>
 <aside class="planner" id="planner" aria-label="Planera resan"></aside>
 
 <nav class="ctrl" aria-label="Styr resan">
@@ -663,7 +669,7 @@ const ICO={bus:'🚌',fly:'✈️'};
 function showWhole(anim){TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s)));pinUpto=STOPS.length-1;VEH=null;LIVE=null;dirty=true;
  let pts=STOPS.filter(s=>DEF[s.id]&&s.id!=='pqc').map(s=>s.ll);if(!pts.length)pts=STOPS.map(s=>s.ll);
  const c=camFor(pts.concat([[pts[0][0]+.8,pts[0][1]],[pts[pts.length-1][0]-.8,pts[pts.length-1][1]]]),7.5,false);prefetchCam(c,9);if(anim)animateCam(c,1100);else{Object.assign(cam,c);dirty=true}}
-function openPlanner(){token++;camAnim=null;setPlaying(false);clearTimeout(holdT);hideLeg();hideCard();hideScene();$('intro').classList.add('hide');PLANNER=true;document.body.classList.add('planning');$('planner').classList.add('show');renderPlanner();showWhole(true)}
+function openPlanner(){USERCAM=false;token++;camAnim=null;setPlaying(false);clearTimeout(holdT);hideLeg();hideCard();hideScene();$('intro').classList.add('hide');PLANNER=true;document.body.classList.add('planning');$('planner').classList.add('show');renderPlanner();showWhole(true)}
 function closePlanner(){PLANNER=false;document.body.classList.remove('planning');$('planner').classList.remove('show');dirty=true}
 function segOpt(key,v){const[a,b]=key.split('>');const ls=stretchOpts(a,b)[v]||[];return{h:sh(ls),c:ls.reduce((x,l)=>x+2*(l.kr||0),0)}}
 function segRow(key){const[a,b]=key.split('>');const cur=PLAN.alt[key]||STRETCH_DEF[key]||'bus';return `<div class="pseg"><span class="pk">${NN[a]} → ${NN[b]}</span><div class="seg2">`+['bus','fly'].map(v=>{const o=segOpt(key,v);return `<button type="button" data-seg="${key}" data-v="${v}" class="${cur===v?'on':''}">${ICO[v]} ${v==='bus'?'Buss':'Flyg'} ${fh(o.h)}<small>${o.c?fk(o.c)+' för två':'ingår i busspasset'}</small></button>`}).join('')+`</div></div>`}
@@ -703,7 +709,7 @@ function renderPlanner(){const T=ROUTE;const over=T.days-DEADLINE;const[hx,hm2]=
  <p class="fine">Kostnad per stopp = aktiviteter, boende och mat för två. Transport räknas i summan överst. Alla belopp är uppskattningar.</p>`;
  const sc=$('planner').scrollTop;$('planner').innerHTML=h;$('planner').scrollTop=sc;
  $('planner').querySelectorAll('details.pa').forEach(d=>d.addEventListener('toggle',()=>{d.open?OPEN.add(d.dataset.oid):OPEN.delete(d.dataset.oid)}))}
-function replan(keep){buildRoute();saveState();cur=0;buildDots();updDots(-1);renderPlanner();if(keep){TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s)));pinUpto=STOPS.length-1;dirty=true}else showWhole(true)}
+function replan(keep){buildRoute();saveState();cur=0;buildDots();updDots(-1);renderPlanner();if(keep||USERCAM){TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s)));pinUpto=STOPS.length-1;dirty=true}else showWhole(true)}
 $('planner').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='pClose'){closePlanner();jump(0);return}
  if(b.id==='pPlay'){closePlanner();setPlaying(true);jump(0);return}
@@ -722,7 +728,21 @@ $('planner').addEventListener('change',e=>{const c=e.target;
  if(c.id==='pPlace'){NEWSEL=c.value;PICK=c.value==='pick';$('pName').hidden=!PICK;$('pHint').textContent=PICK?'Klicka på kartan där stället ligger':'';if(c.value!==''&&c.value!=='pick'){$('pAfter').value=nearestAfter(PRESETS[+c.value][1])}dirty=true;return}
  if(c.dataset&&c.dataset.act){const id=c.dataset.act,i=+c.dataset.i;PLAN.acts=PLAN.acts||{};const a=PLAN.acts[id]=PLAN.acts[id]||{off:[],add:[]};a.off=(a.off||[]).filter(x=>x!==i);if(!c.checked)a.off.push(i);replan(true);return}
  if(c.dataset&&c.dataset.id){const id=c.dataset.id;PLAN.off=PLAN.off.filter(x=>x!==id);if(!c.checked)PLAN.off.push(id);replan()}});
-cv.addEventListener('click',e=>{if(!PLANNER||!PICK)return;const r=cv.getBoundingClientRect(),S=scale(cam);const x=(e.clientX-r.left-cam.fx*W)/S+cam.x,y=(e.clientY-r.top-cam.fy*H)/S+cam.y;PICKLL=[Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,x*360-180];const h=$('pHint');if(h)h.textContent='Vald plats ✓ – klicka igen för att flytta';const a=$('pAfter');if(a)a.value=nearestAfter(PICKLL);dirty=true});
+// pan and zoom while planning
+const PT=new Map();let pinch=null,moved=false,USERCAM=false;
+function zoomAt(px,py,z){z=clamp(z,2,13);const S=scale(cam),wx=cam.x+(px-cam.fx*W)/S,wy=cam.y+(py-cam.fy*H)/S;cam.z=z;const S2=scale(cam);cam.x=wx-(px-cam.fx*W)/S2;cam.y=clamp(wy-(py-cam.fy*H)/S2,0.05,0.95);USERCAM=true;dirty=true}
+cv.addEventListener('pointerdown',e=>{if(!PLANNER)return;camAnim=null;try{cv.setPointerCapture(e.pointerId)}catch(_){}PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(PT.size===1)moved=false;if(PT.size===2){const[a,b]=[...PT.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:cam.z}}});
+cv.addEventListener('pointermove',e=>{const p=PT.get(e.pointerId);if(!p||!PLANNER)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(PT.size===1){if(Math.abs(dx)+Math.abs(dy)>0){const S=scale(cam);cam.x-=dx/S;cam.y=clamp(cam.y-dy/S,0.05,0.95);USERCAM=true;dirty=true}}
+ else if(PT.size===2&&pinch){const[a,b]=[...PT.values()];const r=cv.getBoundingClientRect();zoomAt((a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top,pinch.z+Math.log2((Math.hypot(a.x-b.x,a.y-b.y)||1)/pinch.d));const S=scale(cam);cam.x-=dx/2/S;cam.y-=dy/2/S}
+ if(Math.abs(dx)+Math.abs(dy)>2)moved=true});
+const ptEnd=e=>{PT.delete(e.pointerId);if(PT.size<2)pinch=null};
+cv.addEventListener('pointerup',ptEnd);cv.addEventListener('pointercancel',ptEnd);
+cv.addEventListener('wheel',e=>{if(!PLANNER)return;e.preventDefault();camAnim=null;const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,cam.z-e.deltaY*(e.ctrlKey?0.01:0.0022))},{passive:false});
+$('zIn').onclick=()=>{camAnim=null;zoomAt(W*(PLANNER&&!SMALL?0.65:0.5),SMALL?H*.2:H/2,cam.z+0.8)};
+$('zOut').onclick=()=>{camAnim=null;zoomAt(W*(PLANNER&&!SMALL?0.65:0.5),SMALL?H*.2:H/2,cam.z-0.8)};
+$('zFit').onclick=()=>{USERCAM=false;showWhole(true)};
+cv.addEventListener('click',e=>{if(!PLANNER||!PICK||moved)return;const r=cv.getBoundingClientRect(),S=scale(cam);const x=(e.clientX-r.left-cam.fx*W)/S+cam.x,y=(e.clientY-r.top-cam.fy*H)/S+cam.y;PICKLL=[Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,x*360-180];const h=$('pHint');if(h)h.textContent='Vald plats ✓ – klicka igen för att flytta';const a=$('pAfter');if(a)a.value=nearestAfter(PICKLL);dirty=true});
 $('planBtn').onclick=()=>PLANNER?closePlanner():openPlanner();
 $('cPlan').onclick=openPlanner;
 $('introPlan').onclick=e=>{e.preventDefault();openPlanner()};
