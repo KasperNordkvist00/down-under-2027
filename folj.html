@@ -166,7 +166,7 @@ function weather(ll){fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ll
  const ul=$('sFacts');if(!ul)return;ul.insertAdjacentHTML('beforeend',`<li>🕒 Klockan är ${hh}:${mm} där</li>`+(c.temperature_2m!=null?`<li>${wx[0]} ${Math.round(c.temperature_2m)}°${wx[1]?' och '+wx[1]:''}</li>`:''))}).catch(()=>{})}
 
 function drawMap(plan,posts,now,t){if(!window.L){$('map').innerHTML='<p style="padding:20px">Kartan kunde inte laddas just nu.</p>';return}
- if(!map){map=L.map('map',{scrollWheelZoom:false,worldCopyJump:true}).setView([-22,146],4);L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:18,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(map)}
+ if(!map){map=L.map('map',{scrollWheelZoom:false,worldCopyJump:true}).setView([-22,146],4);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Karta © Esri, HERE, Garmin, OpenStreetMap'}).addTo(map)}
  layers.forEach(l=>map.removeLayer(l));layers=[];const add=l=>{l.addTo(map);layers.push(l);return l};
  // planned route, drawn from the plan's legs
  const arc=(a,b)=>{const out=[],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],dx=b[1]-a[1],dy=b[0]-a[0],c=[mid[0]+dx*.2,mid[1]-dy*.2];for(let i=0;i<=40;i++){const s=i/40,u=1-s;out.push([u*u*a[0]+2*u*s*c[0]+s*s*b[0],u*u*a[1]+2*u*s*c[1]+s*s*b[1]])}return out};
