@@ -168,22 +168,45 @@ function weather(ll){fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ll
 function drawMap(plan,posts,now,t){if(!window.L){$('map').innerHTML='<p style="padding:20px">Kartan kunde inte laddas just nu.</p>';return}
  if(!map){map=L.map('map',{scrollWheelZoom:false,worldCopyJump:true}).setView([-22,146],4);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Karta © Esri, HERE, Garmin, OpenStreetMap'}).addTo(map)}
  layers.forEach(l=>map.removeLayer(l));layers=[];const add=l=>{l.addTo(map);layers.push(l);return l};
- // planned route, drawn from the plan's legs
- const arc=(a,b)=>{const out=[],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],dx=b[1]-a[1],dy=b[0]-a[0],c=[mid[0]+dx*.2,mid[1]-dy*.2];for(let i=0;i<=40;i++){const s=i/40,u=1-s;out.push([u*u*a[0]+2*u*s*c[0]+s*s*b[0],u*u*a[1]+2*u*s*c[1]+s*s*b[1]])}return out};
- plan.forEach(s=>(s.legs||[]).forEach(l=>{let pts=l.p;if(l.arc){let q=[];for(let i=1;i<pts.length;i++)q=q.concat(arc(pts[i-1],pts[i]));pts=q}const done=t>=s.from;
-  add(L.polyline(pts,done?{color:'#FF7A50',weight:5,opacity:.95}:{color:'#2BB3A6',weight:3,opacity:.8,dashArray:'6 8'}))}));
- plan.forEach(s=>{if(s.id==='arn'||s.id==='home')return;add(L.marker(s.ll,{icon:L.divIcon({className:'',html:'<div class="stoppin"></div>',iconSize:[12,12]}),title:s.name}).bindPopup(`<b>${esc(s.name)}</b><br>${fShort(s.from)} – ${fShort(s.to)}`))});
+ // gentle curve between two points (bulge grows with distance, none for short hops)
+ const arc=(a,b,k)=>{const d=dist(a,b);if(d<120)return[a,b];k=k==null?Math.min(.18,.06+d/40000):k;const out=[],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],dx=b[1]-a[1],dy=b[0]-a[0],c=[mid[0]+dx*k,mid[1]-dy*k];for(let i=0;i<=40;i++){const s=i/40,u=1-s;out.push([u*u*a[0]+2*u*s*c[0]+s*s*b[0],u*u*a[1]+2*u*s*c[1]+s*s*b[1]])}return out};
+ const legPts=l=>{let pts=l.p;if(l.arc){let q=[];for(let i=1;i<pts.length;i++)q=q.concat(arc(pts[i-1],pts[i]));pts=q}return pts};
+ // where we have actually been, in order (posts + where we are now)
+ const been=[];posts.slice().sort((x,y)=>x.date<y.date?-1:1).forEach(p=>{if(!p.ll)return;const l=been[been.length-1];if(l&&(l.place===p.place||dist(l.ll,p.ll)<15))return;been.push({place:p.place,ll:p.ll})});
+ if(now&&now.ll){const l=been[been.length-1];if(!l||dist(l.ll,now.ll)>=15)been.push({place:now.place,ll:now.ll})}
+ const started=been.length>0;
+ // travelled route: one clean line from place to place (no transit detours)
+ if(started){const home=plan[0]&&plan[0].ll;let pts=[];const seq=(home?[home]:[]).concat(been.map(b=>b.ll));
+  for(let i=1;i<seq.length;i++)pts=pts.concat(arc(seq[i-1],seq[i]));
+  add(L.polyline(pts,{color:'#fff',weight:8,opacity:.9}));add(L.polyline(pts,{color:'#FF7A50',weight:4.5,opacity:1}))}
+ // what is left of the plan: from where we are now to the next planned stops
+ const here=started?been[been.length-1].ll:null;
+ const fut=plan.filter(s=>s.id!=='arn'&&(!started||s.from>t||(s.from<=t&&s.to>t&&dist(s.ll,here)<30)));
+ fut.forEach((s,k)=>{let lines;
+  if(started&&k===0)lines=[dist(s.ll,here)<30?[]:arc(here,s.ll)];
+  else if(started&&k>0&&fut[k-1]!==plan[plan.indexOf(s)-1])lines=[arc(fut[k-1].ll,s.ll)];
+  else{const ls=[];(s.legs||[]).forEach(l=>{const pv=ls[ls.length-1];if(pv&&pv.m==='plane'&&l.m==='plane')pv.p=[pv.p[0],l.p[l.p.length-1]];else ls.push({m:l.m,arc:l.arc,p:l.m==='plane'?[l.p[0],l.p[l.p.length-1]]:l.p})});lines=ls.map(legPts)}
+  lines.forEach(p=>{if(p.length>1)add(L.polyline(p,{color:'#2BB3A6',weight:3,opacity:.85,dashArray:'6 8'}))})});
+ fut.forEach(s=>{if(s.id==='home'||(started&&dist(s.ll,here)<30))return;add(L.marker(s.ll,{icon:L.divIcon({className:'',html:'<div class="stoppin"></div>',iconSize:[12,12]}),title:s.name}).bindPopup(`<b>${esc(s.name)}</b><br>${fShort(s.from)} – ${fShort(s.to)}`))});
+ BUBS=[];
  // one photo bubble per place along the way; tap it to see all its photos
  const groups=[];posts.forEach(p=>{if(!p.ll)return;let g=groups.find(g=>g.place===p.place||dist(g.ll,p.ll)<15);if(!g){g={place:p.place,ll:p.ll,date:p.date,photos:[]};groups.push(g)}(p.photos||[]).forEach(x=>g.photos.push(Object.assign({},x,{cap:(x.cap?x.cap+' · ':'')+p.place+', '+fShort(p.date)})))});
  const nowG=now&&now.ll?groups.find(g=>dist(g.ll,now.ll)<15):null;
  groups.forEach(g=>{if(g===nowG)return;const ph=g.photos[0];const n=g.photos.length;
   const ic=L.divIcon({className:'',html:`<div class="bub">${ph?`<span class="bimg" style="background-image:url('${esc(ph.src)}')"></span>`:'<span class="bimg none">📍</span>'}${n>1?`<span class="bn">${n}</span>`:''}<span class="bl">${esc(g.place)}</span></div>`,iconSize:[60,60],iconAnchor:[30,30]});
-  add(L.marker(g.ll,{icon:ic,title:g.place+(n?' – '+n+' bilder':'')}).on('click',()=>{if(n)openSet(g.photos,0);else{const el=document.getElementById('p-'+g.date);if(el)el.scrollIntoView({behavior:'smooth'})}}))});
+  BUBS.push({ll:g.ll,r:40,m:add(L.marker(g.ll,{icon:ic,title:g.place+(n?' – '+n+' bilder':'')}).on('click',()=>{if(n)openSet(g.photos,0);else{const el=document.getElementById('p-'+g.date);if(el)el.scrollIntoView({behavior:'smooth'})}}))})});
  if(now&&now.ll){const ph=nowG&&nowG.photos[0];const n=nowG?nowG.photos.length:0;
   const ic=L.divIcon({className:'',html:`<div class="bub live">${ph?`<span class="bimg" style="background-image:url('${esc(ph.src)}')"></span>`:'<span class="bimg none">😎</span>'}${n>1?`<span class="bn">${n}</span>`:''}<span class="bl">Här är vi nu!</span></div>`,iconSize:[84,84],iconAnchor:[42,42]});
-  add(L.marker(now.ll,{icon:ic,zIndexOffset:1000,title:'Här är vi nu: '+(now.place||'')}).on('click',()=>{if(n)openSet(nowG.photos,0)}))}
+  BUBS.unshift({ll:now.ll,r:50,m:add(L.marker(now.ll,{icon:ic,zIndexOffset:1000,title:'Här är vi nu: '+(now.place||'')}).on('click',()=>{if(n)openSet(nowG.photos,0)}))})}
  const aus=plan.filter(s=>s.id!=='arn'&&s.id!=='home').map(s=>s.ll);
- if(now&&now.ll&&t>=J.trip.start&&t<=J.trip.end){map.setView(now.ll,region(now.ll))}else map.fitBounds(L.latLngBounds(aus),{padding:[20,20]})}
+ // small true-position dots under the bubbles
+ BUBS.forEach(b=>add(L.circleMarker(b.ll,{radius:4,color:'#fff',weight:2,fillColor:'#FF7A50',fillOpacity:1})));
+ if(now&&now.ll&&t>=J.trip.start&&t<=J.trip.end){map.setView(now.ll,region(now.ll))}else map.fitBounds(L.latLngBounds(aus),{padding:[20,20]});
+ if(!map._spread){map._spread=1;map.on('zoomend',spread)}spread()}
+// keep photo bubbles from covering each other: nudge them apart in screen space (newest and "now" keep their spot)
+let BUBS=[];function spread(){if(!map)return;const placed=[];const order=BUBS.length?[BUBS[0]].concat(BUBS.slice(1).reverse()):[];
+ order.forEach(b=>{let p=map.latLngToLayerPoint(b.ll);for(let it=0;it<24;it++){let moved=false;for(const q of placed){const d=p.distanceTo(q.p),mn=b.r+q.r+6;if(d<mn){const v=d>.5?p.subtract(q.p).divideBy(d):L.point(-.9,-.45);p=q.p.add(v.multiplyBy(mn));moved=true}}if(!moved)break}
+  b.m.setLatLng(map.layerPointToLatLng(p));placed.push({p,r:b.r})})}
 const region=ll=>ll[0]>-9?6:5;
 const dist=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,q=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(q))};
 
