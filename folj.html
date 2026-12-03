@@ -7,62 +7,82 @@
 <meta name="description" content="Följ med på vår resa genom Vietnam och Australien – var vi är just nu, vägen vi rest och bilder från varje ställe.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#0E2A38;--sea:#0B3346;--sand:#F7F1E6;--paper:#FFFDF8;--coral:#FF7A50;--teal:#2BB3A6;--muted:#5B6E77;--line:#E6DCCB}
+:root{--mist:#EDF2F1;--ink:#16294A;--red:#CF3B2E;--reef:#1C7C86;--wattle:#F0B93B;--card:#FFFFFF;--muted:#55657A;--line:#D3DEDD;
+ --coral:var(--red);--teal:var(--reef);--paper:var(--card);--sand:var(--mist);--disp:'Bricolage Grotesque','Arial Narrow',Arial,sans-serif;--body:'Atkinson Hyperlegible',Verdana,Arial,sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--sand);color:var(--ink);font:18px/1.55 'DM Sans',Arial,sans-serif}
-a{color:inherit}
-.wrap{max-width:880px;margin:0 auto;padding:0 18px}
-header.top{background:linear-gradient(160deg,#0B3346,#145C70);color:#F7F1E6;padding:34px 0 86px;text-align:center}
-.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin:0}
-h1{font:700 clamp(34px,7vw,52px)/1.08 'Fraunces',Georgia,serif;margin:8px 0 6px}
-.sub{margin:0;opacity:.85;font-size:17px}
-.hand{font:600 26px 'Caveat',cursive;color:var(--coral)}
-.status{background:var(--paper);border-radius:22px;box-shadow:0 18px 50px rgba(14,42,56,.16);margin:-60px auto 0;padding:22px 22px 20px;position:relative}
-.status .lbl{font-size:14px;color:var(--muted);margin:0}
-.status .place{font:700 clamp(30px,6vw,42px)/1.1 'Fraunces',Georgia,serif;margin:4px 0 6px}
-.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 0;padding:0;list-style:none;font-size:17px}
-.facts li{display:flex;align-items:center;gap:6px}
-.prog{margin:16px 0 4px;height:10px;border-radius:10px;background:#EFE6D6;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--coral));border-radius:10px}
-.progtxt{font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
-section{margin:34px 0}
-h2{font:700 28px/1.2 'Fraunces',Georgia,serif;margin:0 0 12px}
-#map{height:min(62vh,520px);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(14,42,56,.12);background:#cfe3e8}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--muted);margin:10px 2px 0}
-.legend span{display:flex;align-items:center;gap:8px}.legend i{width:26px;height:0;border-top:4px solid var(--coral);display:inline-block}.legend i.pl{border-top:3px dashed #2BB3A6}
-.stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.stops li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line);font-size:17px}
-.stops .dot{width:16px;height:16px;border-radius:50%;border:3px solid #C9BDA8;background:var(--paper);margin-left:4px}
-.stops li.done .dot{background:var(--teal);border-color:var(--teal)}
-.stops li.now{background:#FFF1EA;border-radius:12px}.stops li.now .dot{background:var(--coral);border-color:var(--coral);box-shadow:0 0 0 6px rgba(255,122,80,.25)}
-.stops .when{color:var(--muted);font-size:15px;white-space:nowrap}
-.stops b{font-weight:700}
-.post{background:var(--paper);border-radius:22px;box-shadow:0 8px 26px rgba(14,42,56,.08);margin:0 0 22px;overflow:hidden}
-.post .ph{padding:18px 20px 6px}
-.post .meta{font-size:14px;color:var(--muted);margin:0}.post .meta::first-letter{text-transform:uppercase}
-.post h3{font:700 26px/1.2 'Fraunces',Georgia,serif;margin:4px 0 2px}
-.post .where{font-size:15px;color:var(--teal);font-weight:700;margin:0}
-.post p.txt{margin:10px 0 14px;white-space:pre-line}
-.grid{display:grid;gap:4px;grid-template-columns:repeat(2,1fr)}
+body{margin:0;background:var(--mist);color:var(--ink);font:19px/1.55 var(--body)}
+a{color:var(--reef);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--wattle);outline-offset:3px;border-radius:6px}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+.hand{font:600 30px/1.1 'Caveat',cursive;color:var(--ink)}
+/* masthead */
+.mast{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;padding-top:26px;padding-bottom:16px}
+.mast h1{font:800 26px/1 var(--disp);margin:0;letter-spacing:-.01em}
+.mast .sub{margin:0;color:var(--muted);font-size:16px}
+/* hero postcard with postmark */
+.status{position:relative;background:var(--card);border-radius:6px;padding:26px 22px 22px;box-shadow:0 1px 0 var(--line),0 14px 34px -18px rgba(22,41,74,.35);overflow:hidden}
+.status::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:repeating-linear-gradient(-45deg,var(--red) 0 14px,#fff 14px 22px,var(--ink) 22px 36px,#fff 36px 44px)}
+.pmWrap{display:flex;align-items:center;gap:0;margin:2px 0 12px -6px}
+.pm{width:132px;height:132px;flex:0 0 auto;color:var(--red);transform:rotate(-8deg)}
+.pm text{font-family:var(--disp);font-weight:800;fill:currentColor}
+.pmWaves{flex:1;height:60px;color:var(--red);opacity:.85;min-width:40px}
+.status .lbl{font-size:17px;color:var(--muted);margin:0}
+.status .place{font:800 clamp(38px,10vw,60px)/.98 var(--disp);letter-spacing:-.02em;margin:4px 0 2px}
+.status .country{font-size:19px;margin:0 0 14px;color:var(--muted)}
+.facts{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0;padding:0;list-style:none;font-size:18px}
+.facts li{display:flex;align-items:center;gap:8px}
+.prog{margin:18px 0 6px;height:8px;border-radius:8px;background:#E2EAE9;overflow:hidden}.prog i{display:block;height:100%;background:var(--red);border-radius:8px}
+.progtxt{font-size:15px;color:var(--muted);display:flex;justify-content:space-between}
+section{margin:44px 0}
+h2{font:800 30px/1.1 var(--disp);letter-spacing:-.015em;margin:0 0 6px}
+.mhint{margin:0 0 14px;color:var(--muted);font-size:17px}
+#map{height:min(64vh,540px);border-radius:6px;overflow:hidden;background:#cfe3e8;box-shadow:0 0 0 1px var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:16px;color:var(--muted);margin:12px 2px 0}
+.legend span{display:flex;align-items:center;gap:8px}.legend i{width:28px;height:0;border-top:4px solid var(--red);display:inline-block}.legend i.pl{border-top:3px dashed var(--reef)}
+.filmRow{margin:16px 0 0}
+/* timeline */
+.stops{list-style:none;margin:8px 0 0;padding:0;position:relative}
+.stops::before{content:"";position:absolute;left:11px;top:14px;bottom:14px;width:2px;background:var(--line)}
+.stops li{position:relative;display:grid;grid-template-columns:24px 1fr auto;gap:14px;align-items:baseline;padding:9px 0;font-size:18px}
+.stops .dot{position:relative;top:3px;width:14px;height:14px;border-radius:50%;border:2px solid #9FB1B3;background:var(--mist);margin-left:5px}
+.stops li.done{color:var(--muted)}.stops li.done .dot{background:var(--ink);border-color:var(--ink)}
+.stops li.now .dot{background:var(--red);border-color:var(--red);box-shadow:0 0 0 5px rgba(207,59,46,.2)}
+.stops li.now b{color:var(--red)}
+.stops .when{color:var(--muted);font-size:16px;white-space:nowrap}
+.stops b{font-weight:700}.stops .nowtag{display:block;font-size:15px;color:var(--red)}
+/* postcards */
+.post{background:var(--card);border-radius:6px;box-shadow:0 1px 0 var(--line),0 14px 34px -20px rgba(22,41,74,.35);margin:0 0 26px;overflow:hidden}
+.post .ph{position:relative;padding:18px 22px 20px}
+.post .stamp{float:right;margin:-2px 0 6px 14px;width:74px;height:74px;color:var(--ink);opacity:.8;transform:rotate(7deg)}
+.post .stamp text{font-family:var(--disp);font-weight:800;fill:currentColor}
+.post h3{font:600 34px/1.05 'Caveat',cursive;margin:0 0 6px;color:var(--ink)}
+.post .where{font-size:16px;color:var(--muted);margin:0}
+.post .meta{font-size:16px;color:var(--muted);margin:0}.post .meta::first-letter{text-transform:uppercase}
+.post p.txt{margin:12px 0 0;white-space:pre-line;font-size:19px}
+.grid{display:grid;gap:3px;grid-template-columns:repeat(2,1fr)}
 .grid.n1{grid-template-columns:1fr}.grid.n3 button:first-child{grid-column:1/-1}
-.grid button{border:0;padding:0;margin:0;background:#ddd;cursor:zoom-in;display:block;aspect-ratio:4/3;overflow:hidden}
-.grid.n1 button{aspect-ratio:auto;max-height:70vh}
-.grid img{width:100%;height:100%;object-fit:cover;display:block}
-.cap{font-size:14px;color:var(--muted);padding:8px 20px 16px;margin:0}
-.empty{background:var(--paper);border-radius:22px;padding:26px 22px;text-align:center;color:var(--muted)}
-.empty .hand{display:block;margin-bottom:6px}
-footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 0 50px}
-.btn{display:inline-block;background:var(--coral);color:var(--ink);text-decoration:none;font-weight:700;border-radius:999px;padding:12px 20px;margin:6px}
-.btn.ghost{background:transparent;border:2px solid var(--ink)}
+.grid button{border:0;padding:0;margin:0;background:#cfd9d8;cursor:zoom-in;display:block;aspect-ratio:4/3;overflow:hidden}
+.grid.n1 button{aspect-ratio:3/2}
+.grid img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+@media(hover:hover){.grid button:hover img{transform:scale(1.03)}}
+.cap{font-size:16px;color:var(--muted);padding:10px 22px 0;margin:0}
+.empty{background:var(--card);border-radius:6px;padding:28px 22px;color:var(--muted);box-shadow:0 1px 0 var(--line)}
+.empty .hand{display:block;margin-bottom:8px}
+footer{color:var(--muted);font-size:16px;padding:20px 0 56px;border-top:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:#fff;text-decoration:none;font:700 18px var(--body);border-radius:999px;padding:14px 24px;min-height:52px}
+.btn:hover{background:#0f1f3a}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+@media(max-width:600px){.btn.big{width:100%;justify-content:center}.wrap{padding:0 14px}.status{padding:24px 18px 20px}.pm{width:112px;height:112px}}
 .lb{position:fixed;inset:0;z-index:2000;display:none;color:#F7F1E6;touch-action:none;overscroll-behavior:contain}
 .lb.show{display:block}
 .lb .bg{position:absolute;inset:0;background:rgba(5,15,20,.985);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .35s ease}
 .lb.in .bg{opacity:1}
 .lb .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px 18px;opacity:0;transform:translateY(-8px);transition:.35s ease .1s;z-index:3}
 .lb.in .top,.lb.in .bot,.lb.in .nav{opacity:1;transform:none}
-.lb .top div{flex:1;min-width:0}.lb .top b{display:block;font:700 19px 'DM Sans',Arial;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lb .top span{font-size:14px;opacity:.75}
+.lb .top div{flex:1;min-width:0}.lb .top b{display:block;font:700 19px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lb .top span{font-size:14px;opacity:.75}
 .lb .bars{position:absolute;left:12px;right:12px;top:calc(4px + env(safe-area-inset-top));display:flex;gap:4px;z-index:3}
 .lb .bars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.28);transition:background .3s}.lb .bars i.on{background:#fff}
 .lb .stage{position:absolute;left:0;right:0;top:calc(64px + env(safe-area-inset-top));bottom:calc(118px + env(safe-area-inset-bottom));overflow:hidden}
@@ -87,15 +107,14 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 0 50px}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,122,80,.6)}70%{box-shadow:0 0 0 18px rgba(255,122,80,0)}100%{box-shadow:0 0 0 0 rgba(255,122,80,0)}}
 .thumbpin{width:46px;height:46px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.35);background-size:cover;background-position:center}
 .stoppin{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--teal)}
-.leaflet-popup-content{font:15px 'DM Sans',Arial}
-.demo{background:#FFF1EA;border:2px dashed var(--coral);border-radius:14px;padding:10px 14px;font-size:15px;margin:16px 0 0}
+.leaflet-popup-content{font:15px var(--body)}
+.demo{background:#FBF1D6;border-left:4px solid var(--wattle);border-radius:4px;padding:12px 16px;font-size:16px;margin:16px 0 0}
 @media(prefers-reduced-motion:reduce){.pin{animation:none}}
 .mhint{margin:-4px 0 10px;color:var(--muted);font-size:16px}
-.btn.big{font-size:19px;padding:15px 26px;box-shadow:0 8px 20px rgba(255,122,80,.35)}
 .bub{position:relative;width:60px;height:60px;cursor:pointer}
 .bub .bimg{position:absolute;inset:0;border-radius:50%;border:4px solid #fff;background:#2BB3A6 center/cover;box-shadow:0 6px 16px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:24px}
-.bub .bn{position:absolute;top:-4px;right:-6px;background:var(--coral);color:var(--ink);font:700 13px 'DM Sans',Arial;border-radius:999px;padding:2px 7px;border:2px solid #fff}
-.bub .bl{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;background:rgba(14,42,56,.88);color:#fff;font:700 12px 'DM Sans',Arial;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.bub .bn{position:absolute;top:-4px;right:-6px;background:var(--coral);color:var(--ink);font:700 13px var(--body);border-radius:999px;padding:2px 7px;border:2px solid #fff}
+.bub .bl{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;background:rgba(14,42,56,.88);color:#fff;font:700 12px var(--body);padding:3px 8px;border-radius:8px;white-space:nowrap}
 .bub .bimg{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}.bub:hover .bimg{transform:scale(1.1)}
 .bubIn{animation:bubIn .6s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d,0s)}
 @keyframes bubIn{0%{opacity:0;transform:translateY(-26px) scale(.4)}100%{opacity:1;transform:none}}
@@ -103,24 +122,31 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 0 50px}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1.08)}}
 .drawn{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 2.2s ease-out .2s forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-.mapHint{position:absolute;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;background:rgba(14,42,56,.45);color:#fff;font:700 17px 'DM Sans',Arial;text-align:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s}
+.mapHint{position:absolute;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;background:rgba(14,42,56,.45);color:#fff;font:700 17px var(--body);text-align:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s}
 .mapHint.show{opacity:1}
 @media(max-width:600px){#map{height:64vh}.bub{width:52px;height:52px}.bub.live{width:72px !important;height:72px !important}.bub .bl{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.bubIn,.bub.pop .bimg,.drawn{animation:none;stroke-dasharray:none}.lb *{transition:none !important}}
-.bub.live{width:84px;height:84px}.bub.live .bimg{border-color:var(--coral);animation:pulse 2s infinite;font-size:34px}.bub.live .bl{background:var(--coral);color:var(--ink);font-size:14px}
+.bub.live{width:84px;height:84px}.bub.live .bimg{border-color:var(--coral);animation:pulse 2s infinite;font-size:34px}.bub.live .bl{background:var(--red);color:#fff;font-size:14px}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap">
-<p class="eyebrow">Vietnam &amp; Australien</p>
-<h1>Följ vår resa</h1>
+<header class="wrap mast">
+<h1>Vår resa</h1>
 <p class="sub" id="dates">31 december 2026 – 24 februari 2027</p>
-</div></header>
+</header>
 
 <main class="wrap">
 <div class="status" id="status" aria-live="polite">
+<div class="pmWrap" aria-hidden="true">
+<svg class="pm" viewBox="0 0 140 140"><defs><path id="pmC" d="M70,70 m-50,0 a50,50 0 1,1 100,0 a50,50 0 1,1 -100,0"/></defs>
+<circle cx="70" cy="70" r="66" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="70" cy="70" r="40" fill="none" stroke="currentColor" stroke-width="2"/>
+<text font-size="13"><textPath id="pmRing" href="#pmC" textLength="300" lengthAdjust="spacingAndGlyphs"></textPath></text>
+<text id="pmBig" x="70" y="74" text-anchor="middle" font-size="20"></text><text id="pmSmall" x="70" y="91" text-anchor="middle" font-size="10.5"></text></svg>
+<svg class="pmWaves" viewBox="0 0 200 60" preserveAspectRatio="none"><g fill="none" stroke="currentColor" stroke-width="2.5"><path d="M0,10 q12.5,-8 25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0"/><path d="M0,24 q12.5,-8 25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0"/><path d="M0,38 q12.5,-8 25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0"/><path d="M0,52 q12.5,-8 25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0 t25,0"/></g></svg>
+</div>
 <p class="lbl" id="sLbl">Laddar …</p>
 <p class="place" id="sPlace"></p>
+<p class="country" id="sCountry"></p>
 <ul class="facts" id="sFacts"></ul>
 <div class="prog" aria-hidden="true"><i id="sBar" style="width:0"></i></div>
 <div class="progtxt"><span id="sFrom"></span><span id="sTo"></span></div>
@@ -129,20 +155,21 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 0 50px}
 
 <section aria-labelledby="hMap">
 <h2 id="hMap">Var vi har varit</h2>
-<p class="mhint">Tryck på en bubbla för att se bilderna därifrån.</p>
-<p><a class="btn big" id="filmBtn" href="./?folj">▶ Spela vår resa hittills</a></p>
-<p class="mhint" id="filmNote" hidden></p>
+<p class="mhint">Tryck på en bild på kartan för att se fler bilder därifrån.</p>
 <div id="map" role="region" aria-label="Karta över resan"></div>
 <div class="legend"><span><i></i>Vägen vi har rest</span><span><i class="pl"></i>Det som är kvar</span></div>
+<p class="filmRow"><a class="btn big" id="filmBtn" href="./?folj">▶ Spela upp vår resa som film</a></p>
+<p class="mhint" id="filmNote" hidden></p>
 </section>
 
 <section aria-labelledby="hPosts">
-<h2 id="hPosts">Hälsningar och bilder</h2>
+<h2 id="hPosts">Vykort hem</h2>
+<p class="mhint">Det senaste överst.</p>
 <div id="posts"></div>
 </section>
 
 <section aria-labelledby="hPlan">
-<h2 id="hPlan">Hela resplanen</h2>
+<h2 id="hPlan">Resplanen</h2>
 <ol class="stops" id="stops"></ol>
 </section>
 </main>
@@ -150,7 +177,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 0 50px}
 <footer><div class="wrap">
 <p id="upd"></p>
 <p>Sidan uppdateras när vi skickar nya bilder – den laddar om sig själv var femte minut.</p>
-<p><a class="btn ghost" href="./">Se hela planen som film</a></p>
+<p><a href="./">Se hela den planerade resan som film</a></p>
 </div></footer>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Bilder i helskärm">
@@ -180,22 +207,28 @@ function render(){const t=today(),T=J.trip,plan=J.plan||[],posts=(J.posts||[]).s
  const total=Math.round((d(T.end)-d(T.start))/DAY),dn=Math.round((d(t)-d(T.start))/DAY);
  $('dates').textContent=d(T.start).getUTCDate()+' '+MON[d(T.start).getUTCMonth()]+' '+d(T.start).getUTCFullYear()+' – '+d(T.end).getUTCDate()+' '+MON[d(T.end).getUTCMonth()]+' '+d(T.end).getUTCFullYear();
  const curStop=plan.find(s=>s.id!=='arn'&&s.id!=='home'&&t>=s.from&&t<s.to);
- const now=J.now||null;let facts=[];
- if(dn<0){$('sLbl').textContent='Vi har inte åkt än';$('sPlace').textContent=(-dn===1?'I morgon åker vi!':'Om '+(-dn)+' dagar åker vi');facts=['✈️ Första stoppet: '+((plan[1]&&plan[1].name)||'')]}
- else if(t>T.end){$('sLbl').textContent='Resan är slut';$('sPlace').textContent='Hemma igen!';facts=['🏠 Tack för att ni följde med']}
- else{const p=now||curStop;$('sLbl').textContent='Just nu är vi i';$('sPlace').textContent=p?(p.place||p.name)+(p.country?', '+p.country:''):'på väg';
-  facts=['📅 Dag '+(dn+1)+' av '+total];if(p&&p.ll)weather(p.ll)}
+ const now=J.now||null;let facts=[],ring='',big='',small='',country='';
+ const SH=['JAN','FEB','MAR','APR','MAJ','JUN','JUL','AUG','SEP','OKT','NOV','DEC'];const stampDate=x=>{const q=d(x);return q.getUTCDate()+' '+SH[q.getUTCMonth()]+' '+q.getUTCFullYear()};
+ if(dn<0){$('sLbl').textContent='Vi har inte åkt än';$('sPlace').textContent=(-dn===1?'I morgon åker vi':'Om '+(-dn)+' dagar åker vi');country='Första stoppet är '+((plan[1]&&plan[1].name)||'');
+  ring='STOCKHOLM ARLANDA ✶ '+stampDate(T.start)+' ✶ ';big=String(-dn);small=-dn===1?'DAG KVAR':'DAGAR KVAR'}
+ else if(t>T.end){$('sLbl').textContent='Resan är slut';$('sPlace').textContent='Hemma igen';country='Tack för att ni följde med';ring='HEMMA I SVERIGE ✶ '+stampDate(T.end)+' ✶ ';big='55';small='DAGAR'}
+ else{const p=now||curStop;$('sLbl').textContent='Just nu är vi på';$('sPlace').textContent=p?(p.place||p.name):'Väg till nästa ställe';country=p&&p.country||'';
+  ring=((p&&(p.place||p.name))||'PÅ VÄG').toUpperCase()+' ✶ '+(country?country.toUpperCase()+' ✶ ':'')+stampDate(t)+' ✶ ';big='DAG '+(dn+1);small='AV '+total;
+  if(p&&p.ll)weather(p.ll)}
+ $('sCountry').textContent=country;$('sCountry').hidden=!country;
+ $('pmRing').textContent=ring;$('pmBig').textContent=big;$('pmSmall').textContent=small;$('pmBig').setAttribute('font-size',big.length>5?'18':big.length>2?'22':'30');
  $('sFacts').innerHTML=facts.map(f=>`<li>${esc(f)}</li>`).join('');
- $('sBar').style.width=Math.max(0,Math.min(100,dn/total*100))+'%';$('sFrom').textContent=fShort(T.start);$('sTo').textContent=fShort(T.end);
+ $('sBar').style.width=Math.max(0,Math.min(100,dn/total*100))+'%';$('sFrom').textContent='Avresa '+fShort(T.start);$('sTo').textContent='Hem '+fShort(T.end);
  $('upd').textContent=J.updated?'Senast uppdaterad '+fDate(J.updated):'';
  // stops list
  $('stops').innerHTML=plan.map(s=>{const cls=t>=s.to&&s.id!=='arn'?'done':(t>=s.from&&t<s.to)?'now':(s.id==='arn'&&t>=s.from?'done':'');const when=s.from===s.to?fShort(s.from):fShort(s.from)+' – '+fShort(s.to);
-  return `<li class="${cls}"><span class="dot" aria-hidden="true"></span><span><b>${esc(s.name)}</b>${cls==='now'?' · just nu':''}</span><span class="when">${when}</span></li>`}).join('');
+  return `<li class="${cls}"><span class="dot" aria-hidden="true"></span><span><b>${esc(s.name)}</b>${cls==='now'?'<span class="nowtag">Här är vi nu</span>':''}</span><span class="when">${when}</span></li>`}).join('');
  // posts
  gallery=[];const html=posts.slice().reverse().map(p=>{const ph=(p.photos||[]);const g=ph.map(x=>{gallery.push(Object.assign({},x,{date:p.date}));return gallery.length-1});
-  return `<article class="post" id="p-${esc(p.date)}" data-s="${g.length?g[0]:0}" data-n="${ph.length}"><div class="ph"><p class="meta">${esc(fDate(p.date))}</p>${p.title?`<h3>${esc(p.title)}</h3>`:''}<p class="where">📍 ${esc(p.place)}${p.country?', '+esc(p.country):''}</p>${p.text?`<p class="txt">${esc(p.text)}</p>`:''}</div>
-  ${ph.length?`<div class="grid n${Math.min(ph.length,4)}">`+ph.slice(0,ph.length>4?4:ph.length).map((x,k)=>`<button type="button" data-g="${g[k]}" aria-label="Visa bilden större${x.cap?': '+esc(x.cap):''}"><img src="${esc(x.src)}" alt="${esc(x.cap||p.place)}" loading="lazy"></button>`).join('')+`</div>${ph.length>4?`<p class="cap">+ ${ph.length-4} bilder till – tryck på en bild och bläddra</p>`:''}`:''}</article>`}).join('');
- $('posts').innerHTML=html||`<div class="empty"><span class="hand">Snart kommer de första bilderna!</span>Här lägger vi upp hälsningar och bilder från varje ställe under resan. Titta in igen när vi har åkt.</div>`;
+  const grid=ph.length?`<div class="grid n${Math.min(ph.length,4)}">`+ph.slice(0,Math.min(ph.length,4)).map((x,k)=>`<button type="button" data-g="${g[k]}" aria-label="Visa bilden större${x.cap?': '+esc(x.cap):''}"><img src="${esc(x.src)}" alt="${esc(x.cap||p.place)}" loading="lazy"></button>`).join('')+`</div>`:'';
+  const q=d(p.date),st=`<svg class="stamp" viewBox="0 0 80 80" aria-hidden="true"><defs><path id="sc${esc(p.date)}" d="M40,40 m-29,0 a29,29 0 1,1 58,0 a29,29 0 1,1 -58,0"/></defs><circle cx="40" cy="40" r="37" fill="none" stroke="currentColor" stroke-width="2"/><text font-size="8.5"><textPath href="#sc${esc(p.date)}" textLength="178" lengthAdjust="spacingAndGlyphs">${esc(p.place.toUpperCase())} ✶ ${q.getUTCFullYear()} ✶ </textPath></text><text x="40" y="44" text-anchor="middle" font-size="13">${q.getUTCDate()} ${MON[q.getUTCMonth()].slice(0,3).toUpperCase()}</text></svg>`;
+  return `<article class="post" id="p-${esc(p.date)}" data-s="${g.length?g[0]:0}" data-n="${ph.length}">${grid}${ph.length>4?`<p class="cap">${ph.length-4} bilder till – tryck på en bild för att bläddra</p>`:''}<div class="ph">${st}${p.title?`<h3>${esc(p.title)}</h3>`:''}<p class="where">📍 ${esc(p.place)}${p.country?', '+esc(p.country):''}</p><p class="meta">${esc(fDate(p.date))}</p>${p.text?`<p class="txt">${esc(p.text)}</p>`:''}</div></article>`}).join('');
+ $('posts').innerHTML=html||`<div class="empty"><span class="hand">Snart kommer de första vykorten</span>Här lägger vi upp hälsningar och bilder från varje ställe under resan. Titta in igen när vi har åkt.</div>`;
  drawMap(plan,posts,now||(curStop?{ll:curStop.ll,place:curStop.name}:null),t)}
 
 function weather(ll){fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ll[0]}&longitude=${ll[1]}&current=temperature_2m,weather_code&timezone=auto`).then(r=>r.json()).then(w=>{
@@ -220,7 +253,7 @@ function drawMap(plan,posts,now,t){if(!window.L){$('map').innerHTML='<p style="p
  // travelled route: one clean line from place to place (no transit detours)
  if(started){const home=plan[0]&&plan[0].ll;let pts=[];const seq=(home?[home]:[]).concat(been.map(b=>b.ll));
   for(let i=1;i<seq.length;i++)pts=pts.concat(arc(seq[i-1],seq[i]));
-  const drawn=[add(L.polyline(pts,{color:'#fff',weight:8,opacity:.9})),add(L.polyline(pts,{color:'#FF7A50',weight:4.5,opacity:1}))];if(!map._drawn){map._drawn=1;setTimeout(()=>drawn.forEach(l=>{const el=l.getElement&&l.getElement();if(!el||!el.getTotalLength)return;const len=Math.ceil(el.getTotalLength());el.style.setProperty('--len',len);el.classList.add('drawn');setTimeout(()=>{el.classList.remove('drawn')},2600)}),60)}}
+  const drawn=[add(L.polyline(pts,{color:'#fff',weight:8,opacity:.9})),add(L.polyline(pts,{color:'#CF3B2E',weight:4.5,opacity:1}))];if(!map._drawn){map._drawn=1;setTimeout(()=>drawn.forEach(l=>{const el=l.getElement&&l.getElement();if(!el||!el.getTotalLength)return;const len=Math.ceil(el.getTotalLength());el.style.setProperty('--len',len);el.classList.add('drawn');setTimeout(()=>{el.classList.remove('drawn')},2600)}),60)}}
  // what is left of the plan: from where we are now to the next planned stops
  const here=started?been[been.length-1].ll:null;
  const fut=plan.filter(s=>s.id!=='arn'&&(!started||s.from>t||(s.from<=t&&s.to>t&&dist(s.ll,here)<30)));
@@ -228,7 +261,7 @@ function drawMap(plan,posts,now,t){if(!window.L){$('map').innerHTML='<p style="p
   if(started&&k===0)lines=[dist(s.ll,here)<30?[]:arc(here,s.ll)];
   else if(started&&k>0&&fut[k-1]!==plan[plan.indexOf(s)-1])lines=[arc(fut[k-1].ll,s.ll)];
   else{const ls=[];(s.legs||[]).forEach(l=>{const pv=ls[ls.length-1];if(pv&&pv.m==='plane'&&l.m==='plane')pv.p=[pv.p[0],l.p[l.p.length-1]];else ls.push({m:l.m,arc:l.arc,p:l.m==='plane'?[l.p[0],l.p[l.p.length-1]]:l.p})});lines=ls.map(legPts)}
-  lines.forEach(p=>{if(p.length>1)add(L.polyline(p,{color:'#2BB3A6',weight:3,opacity:.85,dashArray:'6 8'}))})});
+  lines.forEach(p=>{if(p.length>1)add(L.polyline(p,{color:'#1C7C86',weight:3,opacity:.85,dashArray:'6 8'}))})});
  fut.forEach(s=>{if(s.id==='home'||(started&&dist(s.ll,here)<30))return;add(L.marker(s.ll,{icon:L.divIcon({className:'',html:'<div class="stoppin"></div>',iconSize:[12,12]}),title:s.name}).bindPopup(`<b>${esc(s.name)}</b><br>${fShort(s.from)} – ${fShort(s.to)}`))});
  const FIRSTB=!map._bubbled;map._bubbled=1;BUBS=[];const SM=innerWidth<=600,BW=SM?52:60,LW=SM?72:84;
  // one photo bubble per place along the way; tap it to see all its photos
@@ -242,7 +275,7 @@ function drawMap(plan,posts,now,t){if(!window.L){$('map').innerHTML='<p style="p
   BUBS.unshift({ll:now.ll,r:LW/2+8,m:add(L.marker(now.ll,{icon:ic,zIndexOffset:1000,title:'Här är vi nu: '+(now.place||'')}).on('click',e=>{if(n)bubbleOpen(e.target,nowG.photos,now.place||nowG.place)}))})}
  const aus=plan.filter(s=>s.id!=='arn'&&s.id!=='home').map(s=>s.ll);
  // small true-position dots under the bubbles
- BUBS.forEach(b=>add(L.circleMarker(b.ll,{radius:4,color:'#fff',weight:2,fillColor:'#FF7A50',fillOpacity:1})));
+ BUBS.forEach(b=>add(L.circleMarker(b.ll,{radius:4,color:'#fff',weight:2,fillColor:'#CF3B2E',fillOpacity:1})));
  if(now&&now.ll&&t>=J.trip.start&&t<=J.trip.end){map.setView(now.ll,region(now.ll))}else map.fitBounds(L.latLngBounds(aus),{padding:[20,20]});
  if(!map._spread){map._spread=1;map.on('zoomend',spread)}spread()}
 // tap a bubble: it pops, the map glides to it, then the photos open out of it
@@ -306,7 +339,7 @@ addEventListener('keydown',e=>{if(!lbOpen)return;if(e.key==='Escape')closeLb();i
   if(mode==='x'){const w=st.clientWidth;if(dx<-w*.18||(fast&&dx<-40))go(gi+1);else if(dx>w*.18||(fast&&dx>40))go(gi-1);else go(gi)}
   else if(mode==='y'){if(dy>110||(fast&&dy>50)){closeLb()}else{tr.classList.add('anim');tr.style.transform=`translateX(${-gi*100}%)`}}mode=null})}
 
-function load(){fetch((DEMO?'journal-demo.json':'journal.json')+'?t='+Date.now()).then(r=>r.json()).then(j=>{J=j;{const go=(j.posts||[]).some(p=>p.ll)||(j.now&&j.now.ll);if(!go&&!DEMO){$('filmBtn').textContent='▶ Spela den planerade resan';$('filmNote').hidden=false;$('filmNote').innerHTML='När vi har åkt visar filmen i stället vägen vi faktiskt har rest, med våra egna bilder. <a href="./?folj&demo">Se ett exempel på hur det blir ›</a>'}}if(DEMO)$('demoNote').innerHTML='<p class="demo">👀 Det här är en förhandsvisning med exempelbilder – så här kommer sidan att se ut under resan.</p>';render()}).catch(()=>{$('sLbl').textContent='Kunde inte ladda resan just nu – prova att ladda om sidan.'})}
+function load(){fetch((DEMO?'journal-demo.json':'journal.json')+'?t='+Date.now()).then(r=>r.json()).then(j=>{J=j;{const go=(j.posts||[]).some(p=>p.ll)||(j.now&&j.now.ll);if(!go&&!DEMO){$('filmBtn').textContent='▶ Spela upp den planerade resan';$('filmNote').hidden=false;$('filmNote').innerHTML='När vi har åkt visar filmen i stället vägen vi faktiskt har rest, med våra egna bilder. <a href="./?folj&demo">Se ett exempel på hur det blir ›</a>'}}if(DEMO)$('demoNote').innerHTML='<p class="demo">Det här är ett exempel med påhittade vykort. Så här kommer sidan att se ut under resan.</p>';render()}).catch(()=>{$('sLbl').textContent='Kunde inte ladda resan just nu – prova att ladda om sidan.'})}
 if(DEMO)$('filmBtn').href='./?folj&demo';
 load();setInterval(load,5*60*1000);
 })();
