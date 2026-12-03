@@ -98,6 +98,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 0 50px}
 <h2 id="hMap">Var vi har varit</h2>
 <p class="mhint">Tryck på en bubbla för att se bilderna därifrån.</p>
 <p><a class="btn big" id="filmBtn" href="./?folj">▶ Spela vår resa hittills</a></p>
+<p class="mhint" id="filmNote" hidden></p>
 <div id="map" role="region" aria-label="Karta över resan"></div>
 <div class="legend"><span><i></i>Vägen vi har rest</span><span><i class="pl"></i>Det som är kvar</span></div>
 </section>
@@ -220,7 +221,7 @@ $('lb').addEventListener('click',e=>{if(e.target===$('lb'))closeLb()});
 addEventListener('keydown',e=>{if(!$('lb').classList.contains('show'))return;if(e.key==='Escape')closeLb();if(e.key==='ArrowRight')openLb(gi+1);if(e.key==='ArrowLeft')openLb(gi-1)});
 let tx=0;$('lb').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});$('lb').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50)openLb(gi+(dx<0?1:-1))});
 
-function load(){fetch((DEMO?'journal-demo.json':'journal.json')+'?t='+Date.now()).then(r=>r.json()).then(j=>{J=j;if(DEMO)$('demoNote').innerHTML='<p class="demo">👀 Det här är en förhandsvisning med exempelbilder – så här kommer sidan att se ut under resan.</p>';render()}).catch(()=>{$('sLbl').textContent='Kunde inte ladda resan just nu – prova att ladda om sidan.'})}
+function load(){fetch((DEMO?'journal-demo.json':'journal.json')+'?t='+Date.now()).then(r=>r.json()).then(j=>{J=j;{const go=(j.posts||[]).some(p=>p.ll)||(j.now&&j.now.ll);if(!go&&!DEMO){$('filmBtn').textContent='▶ Spela den planerade resan';$('filmNote').hidden=false;$('filmNote').innerHTML='När vi har åkt visar filmen i stället vägen vi faktiskt har rest, med våra egna bilder. <a href="./?folj&demo">Se ett exempel på hur det blir ›</a>'}}if(DEMO)$('demoNote').innerHTML='<p class="demo">👀 Det här är en förhandsvisning med exempelbilder – så här kommer sidan att se ut under resan.</p>';render()}).catch(()=>{$('sLbl').textContent='Kunde inte ladda resan just nu – prova att ladda om sidan.'})}
 if(DEMO)$('filmBtn').href='./?folj&demo';
 load();setInterval(load,5*60*1000);
 })();

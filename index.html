@@ -847,7 +847,7 @@ if(FOLLOW){document.body.classList.add('follow');
  FREADY=fetch((FDEMO?'journal-demo.json':'journal.json')+'?t='+Date.now()).then(r=>r.json()).then(j=>{
   if(!(j.posts||[]).some(p=>p.ll)&&!(j.now&&j.now.ll)){ // trip not started yet: show the planned trip instead of an empty map
    intro.querySelector('h1').innerHTML='Vår planerade resa';intro.querySelector('h1').nextElementSibling.textContent='Resan har inte börjat än – här är planen. När vi har åkt visar filmen i stället vägen vi faktiskt har rest, med våra egna bilder.';
-   $('start').textContent='Spela planen ▶';return}
+   $('start').textContent='Spela planen ▶';intro.querySelector('h1').nextElementSibling.insertAdjacentHTML('beforeend',' <a href="./?folj&demo" style="color:inherit;font-weight:700">Se ett exempel på hur det blir ›</a>');return}
   const n=followBuild(j);buildDots();updDots(0);cam=stopView(0);dirty=true;prefetchLeg(1);
   if(!n){$('start').textContent='Resan har inte börjat än';$('start').disabled=true}}).catch(()=>{$('start').textContent='Kunde inte ladda resan – ladda om sidan';$('start').disabled=true})}
 
