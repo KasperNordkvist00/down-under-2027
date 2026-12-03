@@ -275,7 +275,7 @@ body.paused .stage .ph.on{animation-play-state:paused}
 const $=id=>document.getElementById(id);
 const BUCKETS=[1280,1920,2560,3840];
 const bucket=w=>BUCKETS.find(b=>b>=w)||3840;
-const fp=(n,w=1920)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(n.replace(/ /g,'_'))+'?width='+w;
+const fp=(n,w=1920)=>/^(photos\/|https?:)/.test(n)?n:'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(n.replace(/ /g,'_'))+'?width='+w;
 const fpage=n=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(n.replace(/ /g,'_'));
 const ICON={
  plane:'<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
@@ -594,7 +594,7 @@ function drawVeh(){if(!VEH)return;const M=MODES[VEH.m];const[x,y]=toPx(VEH.pos[0
  ctx.save();ctx.translate(x,y);if(M.ic==='plane')ctx.rotate(VEH.ang||0);ctx.translate(-13,-13);ctx.scale(26/24,26/24);ctx.fillStyle='#0E2A38';ICONP[M.ic].forEach(p=>ctx.fill(p));ctx.restore()}
 let TRAILS=[],LIVE=null,VEH=null,pinUpto=0;
 function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0A2230';ctx.fillRect(0,0,W,H);drawTiles();ctx.fillStyle=VIGN;ctx.fillRect(0,0,W,H);
- drawLabels();for(const s of TRAILS)drawLine(segPts(s),MODES[s.m]);if(LIVE)drawLine(LIVE.pts,MODES[LIVE.m]);drawPins();drawPick();drawVeh()}
+ drawLabels();if(GHOST.length)for(const g of GHOST)drawLine(g,{w:1.2,line:'rgba(255,255,255,.5)',dash:[1.2,2.4]});for(const s of TRAILS)drawLine(segPts(s),MODES[s.m]);if(LIVE)drawLine(LIVE.pts,MODES[LIVE.m]);drawPins();drawPick();drawVeh()}
 let lastEvict=0;function loop(now){if(dirty){dirty=false;draw()}if(now-lastEvict>2000){lastEvict=now;evict()}requestAnimationFrame(loop)}
 
 // ---------- camera ----------
@@ -639,7 +639,7 @@ const PW=()=>bucket(Math.min(3840,innerWidth*Math.min(devicePixelRatio||1,2)*1.1
 let cycleT=null,imgs=[],sceneK=0;const PRE=new Set();
 function preload(i){(MEDIA[i]&&MEDIA[i].g||[]).forEach(x=>{const u=fp(x[0],PW());if(PRE.has(u))return;PRE.add(u);const im=new Image();im.src=u})}
 function showPhoto(i,k){const g=MEDIA[i].g;k=((k%g.length)+g.length)%g.length;imgs.forEach((im,j)=>{im.classList.toggle('on',j===k);if(j===k){im.style.animation='none';void im.offsetWidth;im.style.animation=''}});
- const x=g[k];$('sCap').textContent=x[2];$('sCred').innerHTML='';const a=document.createElement('a');a.href=fpage(x[0]);a.target='_blank';a.rel='noopener';a.textContent=(x[1]?'Foto: '+x[1]+' · ':'')+'Wikimedia Commons';$('sCred').appendChild(a);
+ const x=g[k];$('sCap').textContent=x[2];$('sCred').innerHTML='';const a=document.createElement('a');if(/^(photos\/)/.test(x[0])){a.textContent='Vår bild'}else{a.href=/^https?:/.test(x[0])?x[0]:fpage(x[0]);a.target='_blank';a.rel='noopener';a.textContent=(x[1]?'Foto: '+x[1]+' · ':'')+'Wikimedia Commons'}$('sCred').appendChild(a);
  [...$('thumbs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==String(k)));sceneK=k}
 function showScene(i){const g=(MEDIA[i]&&MEDIA[i].g)||[];if(!g.length)return;clearInterval(cycleT);imgs.forEach(im=>im.remove());imgs=[];$('thumbs').innerHTML='';
  g.forEach((x,k)=>{const im=document.createElement('img');im.className='ph';im.alt=x[2];im.decoding='async';im.src=fp(x[0],PW());im.onerror=()=>{im.remove();const b=$('thumbs').querySelector(`[data-k="${k}"]`);if(b)b.remove()};$('stage').insertBefore(im,$('sCap'));imgs.push(im);
@@ -677,7 +677,7 @@ async function playLeg(i){const tk=++token;cur=i;clearTimeout(holdT);hideCard();
 async function arrive(i,tk,flown){showCard(i);if(!flown)await animateCam(stopView(i),2200);else{await sleep(T(legHasHow(i)?2200:900));hideLeg()}if(tk!==token)return;hideLeg();pinUpto=i;dirty=true;
  prefetchLeg(i+1);preload(i+1);
  if(STOPS[i].home){showWhole(true);setPlaying(false);return}
- await sleep(T(1400));if(tk!==token)return;showScene(i);
+ await sleep(T(1400));if(tk!==token)return;showScene(i);if(STOPS[i].end){setPlaying(false);return}
  extraHold=false;await wait(T(26000));while(tk===token&&extraHold){extraHold=false;await wait(T(12000))}if(tk===token)playLeg(cur+1)}
 const legHasHow=i=>{const l=LEGS[i];return l&&l[l.length-1].how};
 function jump(i){const tk=++token;cur=i;clearTimeout(holdT);VEH=null;LIVE=null;hideLeg();hideCard();hideScene();updDots(i);trailsUpTo(i);pinUpto=i-1;preload(i);prefetchCam(stopView(i),9);arrive(i,tk,false)}
@@ -704,7 +704,7 @@ const kr=n=>Math.round(n/100)*100;const fk=n=>kr(n).toLocaleString('sv-SE').repl
 const fh=h=>{h=Math.round(h*2)/2;return String(h).replace('.',',')+' h'};
 const ICO={bus:'🚌',fly:'✈️'};
 function showWhole(anim){TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s)));pinUpto=STOPS.length-1;VEH=null;LIVE=null;dirty=true;
- let pts=STOPS.filter(s=>DEF[s.id]&&s.id!=='hcm').map(s=>s.ll);if(!pts.length)pts=STOPS.map(s=>s.ll);
+ let pts=STOPS.filter(s=>DEF[s.id]&&s.id!=='hcm').map(s=>s.ll);if(!pts.length)pts=STOPS.filter(s=>s.id!=='arn'&&!s.home).map(s=>s.ll);if(!pts.length)pts=STOPS.map(s=>s.ll);
  const c=camFor(pts.concat([[pts[0][0]+.8,pts[0][1]],[pts[pts.length-1][0]-.8,pts[pts.length-1][1]]]),7.5,false);prefetchCam(c,9);if(anim)animateCam(c,1100);else{Object.assign(cam,c);dirty=true}}
 function openPlanner(){USERCAM=false;token++;camAnim=null;setPlaying(false);clearTimeout(holdT);hideLeg();hideCard();hideScene();$('intro').classList.add('hide');PLANNER=true;document.body.classList.add('planning');$('planner').classList.add('show');renderPlanner();showWhole(true)}
 function closePlanner(){PLANNER=false;document.body.classList.remove('planning');$('planner').classList.remove('show');dirty=true}
@@ -754,7 +754,7 @@ function renderPlanner(){const T=ROUTE;const over=T.days-MAXD;const[hx,hm2]=dt(T
  const sc=$('planner').scrollTop;$('planner').innerHTML=h;$('planner').scrollTop=sc;
  $('planner').querySelectorAll('details.pa').forEach(d=>d.addEventListener('toggle',()=>{d.open?OPEN.add(d.dataset.oid):OPEN.delete(d.dataset.oid)}))}
 function replan(keep){buildRoute();saveState();cur=0;buildDots();updDots(-1);renderPlanner();if(keep||USERCAM){TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s)));pinUpto=STOPS.length-1;dirty=true}else showWhole(true)}
-function replanQuiet(){if(PLANNER){buildRoute();renderPlanner();TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s)));pinUpto=STOPS.length-1;dirty=true}else if(!VEH){buildRoute();trailsUpTo(cur);pinUpto=Math.min(pinUpto,STOPS.length-1);dirty=true}}
+function replanQuiet(){if(FOLLOW)return;if(PLANNER){buildRoute();renderPlanner();TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s)));pinUpto=STOPS.length-1;dirty=true}else if(!VEH){buildRoute();trailsUpTo(cur);pinUpto=Math.min(pinUpto,STOPS.length-1);dirty=true}}
 // every change that could make the trip longer must fit within 8 weeks
 function change(fn,keep){const before=JSON.stringify(PLAN),d0=ROUTE.days;fn();buildRoute();if(ROUTE.days>MAXD&&ROUTE.days>d0){PLAN=JSON.parse(before);buildRoute();FLASH=`Det ryms inte inom 8 veckor (${MAXD} dagar). Ta bort en natt eller ett stopp någonstans först.`;renderPlanner();return}replan(keep)}
 function chooseCand(name,ll){CAND={name,ll,after:nearestAfter(ll)};PICK=false;renderPlanner();const c=$('pCand');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'});dirty=true}
@@ -806,7 +806,48 @@ $('planBtn').onclick=()=>PLANNER?closePlanner():openPlanner();
 $('cPlan').onclick=openPlanner;
 $('introPlan').onclick=e=>{e.preventDefault();openPlanner()};
 
-$('start').onclick=()=>{$('intro').classList.add('hide');setPlaying(true);jump(0)};
+
+// ---------- follow mode (?folj): the trip we have actually made, from journal.json ----------
+const FOLLOW=/[?&]folj(&|=|$)/.test(location.search),FDEMO=/[?&]demo(&|=|$)/.test(location.search);
+let GHOST=[],FREADY=null;
+const fspan=(a,b)=>{const x=new Date(a+'T12:00:00Z'),y=new Date(b+'T12:00:00Z');return x.getUTCMonth()===y.getUTCMonth()?x.getUTCDate()+'–'+y.getUTCDate()+' '+MON[y.getUTCMonth()]:fmtD(a)+'–'+fmtD(b)};
+const fmtD=s=>{const x=new Date(s+'T12:00:00Z');return x.getUTCDate()+' '+MON[x.getUTCMonth()]};
+const arcAll=p=>{let q=[];for(let i=1;i<p.length;i++)q=q.concat(arcPts(p[i-1],p[i],40));return q};
+let DEFP=null;// the original plan: its stops are used to route between places that are on it
+function defPlan(){if(DEFP)return DEFP;const keep=PLAN;PLAN=JSON.parse(JSON.stringify(PLAN0));buildRoute();DEFP=STOPS.filter(s=>s.id!=='arn'&&s.id!=='home').map(s=>({id:s.id,ll:s.ll}));PLAN=keep;return DEFP}
+function planId(pl){let best=null,bd=1e9;defPlan().forEach(s=>{const d=km(s.ll,pl.ll);if(d<bd){bd=d;best=s.id}});return bd<60?best:null}
+function followLegs(a,b){const ib=planId(b),ia=a?planId(a):null;const B=freePlace(b.place,b.ll);
+ if(!a){if(ib)return legsBetween('arn',ib,[]);if(region(b.ll)==='asia')return [L('plane','Arlanda → '+b.place,[P.arn,[25.25,55.36],b.ll],'ca 16–20 h, 1 byte',18,'',0,{arc:1})];return fromARN(B)}
+ if(ia&&ib&&ia!==ib&&IDS.indexOf(ia)<IDS.indexOf(ib))return legsBetween(ia,ib,[]);
+ let pre=[],A=freePlace(a.place,a.ll),post=[],Bp=B;
+ if(ia&&ia!=='hcm'){const o=placeOut(ia);pre=o[0];A=o[1]}
+ if(ib&&ib!=='hcm'&&ib!==ia){const o=placeIn(ib);post=o[1]?o[0]:[];Bp=o[1]}
+ if(region(A.ll)==='asia'&&region(Bp.ll)!=='asia')return fromSGN(Bp).concat(post);
+ const t=travel(A,Bp,'f>'+b.place,[]);if(t.length||pre.length||post.length)return pre.concat(t,post);
+ const d=km(a.ll,b.ll);return [L(d>300?'plane':'car',a.place+' → '+b.place,[a.ll,b.ll],'',d/600,'',0,{arc:d>300?1:0})]}
+function followBuild(j){const posts=(j.posts||[]).slice().sort((a,b)=>a.date<b.date?-1:1);const places=[];
+ posts.forEach(p=>{if(!p.ll)return;const last=places[places.length-1];if(last&&(last.place===p.place||km(last.ll,p.ll)<15)){last.posts.push(p);return}places.push({place:p.place,country:p.country,ll:p.ll,from:p.date,posts:[p]})});
+ if(j.now&&j.now.ll){const last=places[places.length-1];if(!last||km(last.ll,j.now.ll)>=15)places.push({place:j.now.place,country:j.now.country,ll:j.now.ll,from:j.now.since||j.updated,posts:[]})}
+ const plan=j.plan||[];const stops=[Object.assign({},BSTOPS[0],{id:'arn',eye:'Avresa · '+fmtD(j.trip.start)})],legs=[null],media=[{}],reg=[2.5];
+ places.forEach((pl,i)=>{const next=places[i+1],last=i===places.length-1;
+  const near=plan.find(s=>s.id!=='arn'&&s.id!=='home'&&km(s.ll,pl.ll)<60);let note='';
+  if(!near)note=' · nytt ställe – inte med i planen';else{const dd=Math.round((Date.parse(pl.from)-Date.parse(near.from))/864e5);if(dd>=2)note=' · '+dd+' dagar senare än planen';else if(dd<=-2)note=' · '+(-dd)+' dagar tidigare än planen'}
+  const ph=[];pl.posts.forEach(p=>(p.photos||[]).forEach(x=>ph.push([x.src,'',x.cap||p.title||pl.place])));
+  stops.push({id:'f'+i,ll:pl.ll,z:11,name:pl.place,eye:(last?'Här är vi nu · sedan ':'')+(next?fspan(pl.from,next.from):fmtD(pl.from))+note,
+   hand:(pl.posts[0]&&pl.posts[0].title)||(last?'Här är vi nu!':''),lead:pl.posts.map(p=>p.text).filter(Boolean).join(' '),must:pl.posts.slice(1).map(p=>p.title).filter(Boolean).slice(0,4),end:last});
+  legs.push(followLegs(i?places[i-1]:null,pl));media.push(ph.length?{g:ph}:{});reg.push(pl.ll[0]>-9?.25:.3)});
+ STOPS=stops;LEGS=legs;MEDIA=media;REG=reg;
+ GHOST=[];plan.forEach(s=>(s.legs||[]).forEach(l=>GHOST.push(l.arc?arcAll(l.p):l.p)));return places.length}
+if(FOLLOW){document.body.classList.add('follow');
+ $('planBtn').hidden=true;const hp=document.querySelector('a.pill[href="plan.html"]');if(hp){hp.textContent='Följ oss';hp.href='folj.html'+(FDEMO?'?demo':'')}
+ const fl=document.querySelector('a.pill[href="folj.html"]');if(fl)fl.remove();
+ const intro=$('intro');intro.querySelector('.eyebrow').textContent='Följ vår resa';intro.querySelector('h1').textContent='Vår resa hittills';
+ intro.querySelector('h1').nextElementSibling.textContent='Följ vägen vi har rest – med våra egna bilder från varje ställe. Den tunna streckade linjen är den ursprungliga planen, så ni ser var vi har ändrat oss.';
+ const back=$('introPlan');back.textContent='← Tillbaka till Följ oss';back.onclick=null;back.href='folj.html'+(FDEMO?'?demo':'');
+ FREADY=fetch((FDEMO?'journal-demo.json':'journal.json')+'?t='+Date.now()).then(r=>r.json()).then(j=>{const n=followBuild(j);buildDots();updDots(0);cam=stopView(0);dirty=true;prefetchLeg(1);
+  if(!n){$('start').textContent='Resan har inte börjat än';$('start').disabled=true}}).catch(()=>{$('start').textContent='Kunde inte ladda resan – ladda om sidan';$('start').disabled=true})}
+
+$('start').onclick=()=>{const go=()=>{$('intro').classList.add('hide');setPlaying(true);jump(0)};if(FREADY)FREADY.then(()=>{if(!$('start').disabled)go()});else go()};
 updDots(0);
 
 }

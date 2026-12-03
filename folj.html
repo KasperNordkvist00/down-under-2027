@@ -68,6 +68,13 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 0 50px}
 .leaflet-popup-content{font:15px 'DM Sans',Arial}
 .demo{background:#FFF1EA;border:2px dashed var(--coral);border-radius:14px;padding:10px 14px;font-size:15px;margin:16px 0 0}
 @media(prefers-reduced-motion:reduce){.pin{animation:none}}
+.mhint{margin:-4px 0 10px;color:var(--muted);font-size:16px}
+.btn.big{font-size:19px;padding:15px 26px;box-shadow:0 8px 20px rgba(255,122,80,.35)}
+.bub{position:relative;width:60px;height:60px;cursor:pointer}
+.bub .bimg{position:absolute;inset:0;border-radius:50%;border:4px solid #fff;background:#2BB3A6 center/cover;box-shadow:0 6px 16px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:24px}
+.bub .bn{position:absolute;top:-4px;right:-6px;background:var(--coral);color:var(--ink);font:700 13px 'DM Sans',Arial;border-radius:999px;padding:2px 7px;border:2px solid #fff}
+.bub .bl{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;background:rgba(14,42,56,.88);color:#fff;font:700 12px 'DM Sans',Arial;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.bub.live{width:84px;height:84px}.bub.live .bimg{border-color:var(--coral);animation:pulse 2s infinite;font-size:34px}.bub.live .bl{background:var(--coral);color:var(--ink);font-size:14px}
 </style>
 </head>
 <body>
@@ -89,6 +96,8 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 0 50px}
 
 <section aria-labelledby="hMap">
 <h2 id="hMap">Var vi har varit</h2>
+<p class="mhint">Tryck på en bubbla för att se bilderna därifrån.</p>
+<p><a class="btn big" id="filmBtn" href="./?folj">▶ Spela vår resa hittills</a></p>
 <div id="map" role="region" aria-label="Karta över resan"></div>
 <div class="legend"><span><i></i>Vägen vi har rest</span><span><i class="pl"></i>Det som är kvar</span></div>
 </section>
@@ -107,7 +116,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 0 50px}
 <footer><div class="wrap">
 <p id="upd"></p>
 <p>Sidan uppdateras när vi skickar nya bilder – den laddar om sig själv var femte minut.</p>
-<p><a class="btn ghost" href="./">Se resan som film</a></p>
+<p><a class="btn ghost" href="./">Se hela planen som film</a></p>
 </div></footer>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Bild i helskärm">
@@ -129,12 +138,6 @@ const today=()=>{const q=new URLSearchParams(location.search).get('idag');return
 const DEMO=/[?&]demo/.test(location.search);
 const WX={0:['☀️','sol'],1:['🌤️','mest sol'],2:['⛅','halvklart'],3:['☁️','mulet'],45:['🌫️','dimma'],48:['🌫️','dimma'],51:['🌦️','duggregn'],53:['🌦️','duggregn'],55:['🌦️','duggregn'],61:['🌧️','regn'],63:['🌧️','regn'],65:['🌧️','kraftigt regn'],80:['🌦️','regnskurar'],81:['🌧️','regnskurar'],82:['⛈️','kraftiga skurar'],95:['⛈️','åska'],96:['⛈️','åska'],99:['⛈️','åska']};
 let J=null,map=null,layers=[],gallery=[],gi=0;
-
-function demoData(j){const fp=n=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(n.replace(/ /g,'_'))+'?width=1280';
- j=JSON.parse(JSON.stringify(j));j.now={place:'Magnetic Island',country:'Australien',ll:[-19.15,146.84],since:'2027-01-16'};j.updated='2027-01-17';
- j.posts=[{date:'2027-01-02',place:'Ho Chi Minh City',country:'Vietnam',ll:[10.776,106.7],title:'Framme i Saigon!',text:'Långt flyg men nu är vi här. Första kvällen åt vi pho på en plastpall – bästa maten hittills!',photos:[{src:fp('Saigon skyline night view.jpg'),cap:'Utsikt över stan på kvällen'},{src:fp('Ben Thanh Night Market (37163952675).jpg'),cap:'Nattmarknaden'}]},
- {date:'2027-01-07',place:'Cape Tribulation',country:'Australien',ll:[-16.09,145.46],title:'Djungeln möter havet',text:'Vi har kört upp till Daintree och sett en krokodil från båten. Varmt och fuktigt, men så vackert.',photos:[{src:fp('Crocodylus porosus - Daintree River.jpg'),cap:'Krokodil i Daintree River'},{src:fp('Cape Tribulation, where the Rainforest meets the Coral Sea - 2013.04 - panoramio.jpg'),cap:'Cape Tribulation'},{src:fp('Myall Creek, Daintree National Park.jpg'),cap:''}]},
- {date:'2027-01-14',place:'Outer Reef',country:'Australien',ll:[-16.73,146.25],title:'Vi är dykare nu!',text:'Certifikaten är klara. Sov två nätter på båten ute på revet och såg sköldpaddor och en liten haj.',photos:[{src:fp('Great Barrier Reef 4.JPG'),cap:'Ute på revet'}]}];return j}
 
 function render(){const t=today(),T=J.trip,plan=J.plan||[],posts=(J.posts||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
  const total=Math.round((d(T.end)-d(T.start))/DAY),dn=Math.round((d(t)-d(T.start))/DAY);
@@ -170,23 +173,32 @@ function drawMap(plan,posts,now,t){if(!window.L){$('map').innerHTML='<p style="p
  plan.forEach(s=>(s.legs||[]).forEach(l=>{let pts=l.p;if(l.arc){let q=[];for(let i=1;i<pts.length;i++)q=q.concat(arc(pts[i-1],pts[i]));pts=q}const done=t>=s.from;
   add(L.polyline(pts,done?{color:'#FF7A50',weight:5,opacity:.95}:{color:'#2BB3A6',weight:3,opacity:.8,dashArray:'6 8'}))}));
  plan.forEach(s=>{if(s.id==='arn'||s.id==='home')return;add(L.marker(s.ll,{icon:L.divIcon({className:'',html:'<div class="stoppin"></div>',iconSize:[12,12]}),title:s.name}).bindPopup(`<b>${esc(s.name)}</b><br>${fShort(s.from)} – ${fShort(s.to)}`))});
- posts.forEach(p=>{if(!p.ll)return;const ph=(p.photos||[])[0];const ic=ph?L.divIcon({className:'',html:`<div class="thumbpin" style="background-image:url('${esc(ph.src)}')"></div>`,iconSize:[46,46],iconAnchor:[23,23]}):L.divIcon({className:'',html:'<div class="stoppin"></div>',iconSize:[12,12]});
-  add(L.marker(p.ll,{icon:ic,title:p.place}).on('click',()=>{const el=document.getElementById('p-'+p.date);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}))});
- if(now&&now.ll)add(L.marker(now.ll,{icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:1000,title:'Här är vi nu'}).bindPopup('<b>Här är vi nu</b><br>'+esc(now.place||'')));
+ // one photo bubble per place along the way; tap it to see all its photos
+ const groups=[];posts.forEach(p=>{if(!p.ll)return;let g=groups.find(g=>g.place===p.place||dist(g.ll,p.ll)<15);if(!g){g={place:p.place,ll:p.ll,date:p.date,photos:[]};groups.push(g)}(p.photos||[]).forEach(x=>g.photos.push(Object.assign({},x,{cap:(x.cap?x.cap+' · ':'')+p.place+', '+fShort(p.date)})))});
+ const nowG=now&&now.ll?groups.find(g=>dist(g.ll,now.ll)<15):null;
+ groups.forEach(g=>{if(g===nowG)return;const ph=g.photos[0];const n=g.photos.length;
+  const ic=L.divIcon({className:'',html:`<div class="bub">${ph?`<span class="bimg" style="background-image:url('${esc(ph.src)}')"></span>`:'<span class="bimg none">📍</span>'}${n>1?`<span class="bn">${n}</span>`:''}<span class="bl">${esc(g.place)}</span></div>`,iconSize:[60,60],iconAnchor:[30,30]});
+  add(L.marker(g.ll,{icon:ic,title:g.place+(n?' – '+n+' bilder':'')}).on('click',()=>{if(n)openSet(g.photos,0);else{const el=document.getElementById('p-'+g.date);if(el)el.scrollIntoView({behavior:'smooth'})}}))});
+ if(now&&now.ll){const ph=nowG&&nowG.photos[0];const n=nowG?nowG.photos.length:0;
+  const ic=L.divIcon({className:'',html:`<div class="bub live">${ph?`<span class="bimg" style="background-image:url('${esc(ph.src)}')"></span>`:'<span class="bimg none">😎</span>'}${n>1?`<span class="bn">${n}</span>`:''}<span class="bl">Här är vi nu!</span></div>`,iconSize:[84,84],iconAnchor:[42,42]});
+  add(L.marker(now.ll,{icon:ic,zIndexOffset:1000,title:'Här är vi nu: '+(now.place||'')}).on('click',()=>{if(n)openSet(nowG.photos,0)}))}
  const aus=plan.filter(s=>s.id!=='arn'&&s.id!=='home').map(s=>s.ll);
  if(now&&now.ll&&t>=J.trip.start&&t<=J.trip.end){map.setView(now.ll,region(now.ll))}else map.fitBounds(L.latLngBounds(aus),{padding:[20,20]})}
 const region=ll=>ll[0]>-9?6:5;
+const dist=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,q=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(q))};
 
 // lightbox
-function openLb(i){gi=(i+gallery.length)%gallery.length;const x=gallery[gi];$('lbImg').src=x.src;$('lbImg').alt=x.cap||'';$('lbCap').textContent=x.cap||'';$('lb').classList.add('show');$('lbX').focus()}
+let SET=null;function openSet(arr,i){SET=arr;openLb(i)}
+function openLb(i){const G=SET||gallery;gi=(i+G.length)%G.length;const x=G[gi];$('lbImg').src=x.src;$('lbImg').alt=x.cap||'';$('lbCap').textContent=x.cap||'';$('lb').classList.add('show');$('lbX').focus()}
 function closeLb(){$('lb').classList.remove('show')}
-$('posts').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b)openLb(+b.dataset.g)});
+$('posts').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b){SET=null;openLb(+b.dataset.g)}});
 $('lbX').onclick=closeLb;$('lbP').onclick=()=>openLb(gi-1);$('lbN').onclick=()=>openLb(gi+1);
 $('lb').addEventListener('click',e=>{if(e.target===$('lb'))closeLb()});
 addEventListener('keydown',e=>{if(!$('lb').classList.contains('show'))return;if(e.key==='Escape')closeLb();if(e.key==='ArrowRight')openLb(gi+1);if(e.key==='ArrowLeft')openLb(gi-1)});
 let tx=0;$('lb').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});$('lb').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50)openLb(gi+(dx<0?1:-1))});
 
-function load(){fetch('journal.json?t='+Date.now()).then(r=>r.json()).then(j=>{J=DEMO?demoData(j):j;if(DEMO)$('demoNote').innerHTML='<p class="demo">👀 Det här är en förhandsvisning med exempelbilder – så här kommer sidan att se ut under resan.</p>';render()}).catch(()=>{$('sLbl').textContent='Kunde inte ladda resan just nu – prova att ladda om sidan.'})}
+function load(){fetch((DEMO?'journal-demo.json':'journal.json')+'?t='+Date.now()).then(r=>r.json()).then(j=>{J=j;if(DEMO)$('demoNote').innerHTML='<p class="demo">👀 Det här är en förhandsvisning med exempelbilder – så här kommer sidan att se ut under resan.</p>';render()}).catch(()=>{$('sLbl').textContent='Kunde inte ladda resan just nu – prova att ladda om sidan.'})}
+if(DEMO)$('filmBtn').href='./?folj&demo';
 load();setInterval(load,5*60*1000);
 })();
 </script>
