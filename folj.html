@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Följ vår resa – Down Under 2027</title>
+<meta name="description" content="Följ med på vår resa genom Vietnam och Australien – var vi är just nu, vägen vi rest och bilder från varje ställe.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0E2A38;--sea:#0B3346;--sand:#F7F1E6;--paper:#FFFDF8;--coral:#FF7A50;--teal:#2BB3A6;--muted:#5B6E77;--line:#E6DCCB}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--sand);color:var(--ink);font:18px/1.55 'DM Sans',Arial,sans-serif}
+a{color:inherit}
+.wrap{max-width:880px;margin:0 auto;padding:0 18px}
+header.top{background:linear-gradient(160deg,#0B3346,#145C70);color:#F7F1E6;padding:34px 0 86px;text-align:center}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin:0}
+h1{font:700 clamp(34px,7vw,52px)/1.08 'Fraunces',Georgia,serif;margin:8px 0 6px}
+.sub{margin:0;opacity:.85;font-size:17px}
+.hand{font:600 26px 'Caveat',cursive;color:var(--coral)}
+.status{background:var(--paper);border-radius:22px;box-shadow:0 18px 50px rgba(14,42,56,.16);margin:-60px auto 0;padding:22px 22px 20px;position:relative}
+.status .lbl{font-size:14px;color:var(--muted);margin:0}
+.status .place{font:700 clamp(30px,6vw,42px)/1.1 'Fraunces',Georgia,serif;margin:4px 0 6px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 0;padding:0;list-style:none;font-size:17px}
+.facts li{display:flex;align-items:center;gap:6px}
+.prog{margin:16px 0 4px;height:10px;border-radius:10px;background:#EFE6D6;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--coral));border-radius:10px}
+.progtxt{font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
+section{margin:34px 0}
+h2{font:700 28px/1.2 'Fraunces',Georgia,serif;margin:0 0 12px}
+#map{height:min(62vh,520px);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(14,42,56,.12);background:#cfe3e8}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--muted);margin:10px 2px 0}
+.legend span{display:flex;align-items:center;gap:8px}.legend i{width:26px;height:0;border-top:4px solid var(--coral);display:inline-block}.legend i.pl{border-top:3px dashed #2BB3A6}
+.stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.stops li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line);font-size:17px}
+.stops .dot{width:16px;height:16px;border-radius:50%;border:3px solid #C9BDA8;background:var(--paper);margin-left:4px}
+.stops li.done .dot{background:var(--teal);border-color:var(--teal)}
+.stops li.now{background:#FFF1EA;border-radius:12px}.stops li.now .dot{background:var(--coral);border-color:var(--coral);box-shadow:0 0 0 6px rgba(255,122,80,.25)}
+.stops .when{color:var(--muted);font-size:15px;white-space:nowrap}
+.stops b{font-weight:700}
+.post{background:var(--paper);border-radius:22px;box-shadow:0 8px 26px rgba(14,42,56,.08);margin:0 0 22px;overflow:hidden}
+.post .ph{padding:18px 20px 6px}
+.post .meta{font-size:14px;color:var(--muted);margin:0}.post .meta::first-letter{text-transform:uppercase}
+.post h3{font:700 26px/1.2 'Fraunces',Georgia,serif;margin:4px 0 2px}
+.post .where{font-size:15px;color:var(--teal);font-weight:700;margin:0}
+.post p.txt{margin:10px 0 14px;white-space:pre-line}
+.grid{display:grid;gap:4px;grid-template-columns:repeat(2,1fr)}
+.grid.n1{grid-template-columns:1fr}.grid.n3 button:first-child{grid-column:1/-1}
+.grid button{border:0;padding:0;margin:0;background:#ddd;cursor:zoom-in;display:block;aspect-ratio:4/3;overflow:hidden}
+.grid.n1 button{aspect-ratio:auto;max-height:70vh}
+.grid img{width:100%;height:100%;object-fit:cover;display:block}
+.cap{font-size:14px;color:var(--muted);padding:8px 20px 16px;margin:0}
+.empty{background:var(--paper);border-radius:22px;padding:26px 22px;text-align:center;color:var(--muted)}
+.empty .hand{display:block;margin-bottom:6px}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 0 50px}
+.btn{display:inline-block;background:var(--coral);color:var(--ink);text-decoration:none;font-weight:700;border-radius:999px;padding:12px 20px;margin:6px}
+.btn.ghost{background:transparent;border:2px solid var(--ink)}
+.lb{position:fixed;inset:0;background:rgba(5,15,20,.94);z-index:2000;display:none;align-items:center;justify-content:center;flex-direction:column}
+.lb.show{display:flex}.lb img{max-width:96vw;max-height:80vh;object-fit:contain;border-radius:6px}
+.lb p{color:#F7F1E6;margin:12px 16px 0;text-align:center;font-size:16px}
+.lb button{position:absolute;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:50%;width:52px;height:52px;font-size:28px;cursor:pointer}
+.lb .x{top:14px;right:14px}.lb .pv{left:10px;top:50%}.lb .nx{right:10px;top:50%}
+.pin{width:22px;height:22px;border-radius:50%;background:var(--coral);border:4px solid #fff;box-shadow:0 0 0 0 rgba(255,122,80,.6);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,122,80,.6)}70%{box-shadow:0 0 0 18px rgba(255,122,80,0)}100%{box-shadow:0 0 0 0 rgba(255,122,80,0)}}
+.thumbpin{width:46px;height:46px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.35);background-size:cover;background-position:center}
+.stoppin{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--teal)}
+.leaflet-popup-content{font:15px 'DM Sans',Arial}
+.demo{background:#FFF1EA;border:2px dashed var(--coral);border-radius:14px;padding:10px 14px;font-size:15px;margin:16px 0 0}
+@media(prefers-reduced-motion:reduce){.pin{animation:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<p class="eyebrow">Vietnam &amp; Australien</p>
+<h1>Följ vår resa</h1>
+<p class="sub" id="dates">31 december 2026 – 24 februari 2027</p>
+</div></header>
+
+<main class="wrap">
+<div class="status" id="status" aria-live="polite">
+<p class="lbl" id="sLbl">Laddar …</p>
+<p class="place" id="sPlace"></p>
+<ul class="facts" id="sFacts"></ul>
+<div class="prog" aria-hidden="true"><i id="sBar" style="width:0"></i></div>
+<div class="progtxt"><span id="sFrom"></span><span id="sTo"></span></div>
+</div>
+<div id="demoNote"></div>
+
+<section aria-labelledby="hMap">
+<h2 id="hMap">Var vi har varit</h2>
+<div id="map" role="region" aria-label="Karta över resan"></div>
+<div class="legend"><span><i></i>Vägen vi har rest</span><span><i class="pl"></i>Det som är kvar</span></div>
+</section>
+
+<section aria-labelledby="hPosts">
+<h2 id="hPosts">Hälsningar och bilder</h2>
+<div id="posts"></div>
+</section>
+
+<section aria-labelledby="hPlan">
+<h2 id="hPlan">Hela resplanen</h2>
+<ol class="stops" id="stops"></ol>
+</section>
+</main>
+
+<footer><div class="wrap">
+<p id="upd"></p>
+<p>Sidan uppdateras när vi skickar nya bilder – den laddar om sig själv var femte minut.</p>
+<p><a class="btn ghost" href="./">Se resan som film</a></p>
+</div></footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Bild i helskärm">
+<button class="x" id="lbX" aria-label="Stäng">×</button><button class="pv" id="lbP" aria-label="Föregående bild">‹</button><button class="nx" id="lbN" aria-label="Nästa bild">›</button>
+<img id="lbImg" alt=""><p id="lbCap"></p>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5,MON=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+const DOW=['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'];
+const d=s=>new Date(s+'T12:00:00Z');
+const fDate=s=>{const x=d(s);return DOW[x.getUTCDay()]+' '+x.getUTCDate()+' '+MON[x.getUTCMonth()]};
+const fShort=s=>{const x=d(s);return x.getUTCDate()+' '+MON[x.getUTCMonth()].slice(0,3)};
+const today=()=>{const q=new URLSearchParams(location.search).get('idag');return q&&/^\d{4}-\d\d-\d\d$/.test(q)?q:new Date().toISOString().slice(0,10)};
+const DEMO=/[?&]demo/.test(location.search);
+const WX={0:['☀️','sol'],1:['🌤️','mest sol'],2:['⛅','halvklart'],3:['☁️','mulet'],45:['🌫️','dimma'],48:['🌫️','dimma'],51:['🌦️','duggregn'],53:['🌦️','duggregn'],55:['🌦️','duggregn'],61:['🌧️','regn'],63:['🌧️','regn'],65:['🌧️','kraftigt regn'],80:['🌦️','regnskurar'],81:['🌧️','regnskurar'],82:['⛈️','kraftiga skurar'],95:['⛈️','åska'],96:['⛈️','åska'],99:['⛈️','åska']};
+let J=null,map=null,layers=[],gallery=[],gi=0;
+
+function demoData(j){const fp=n=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(n.replace(/ /g,'_'))+'?width=1280';
+ j=JSON.parse(JSON.stringify(j));j.now={place:'Magnetic Island',country:'Australien',ll:[-19.15,146.84],since:'2027-01-16'};j.updated='2027-01-17';
+ j.posts=[{date:'2027-01-02',place:'Ho Chi Minh City',country:'Vietnam',ll:[10.776,106.7],title:'Framme i Saigon!',text:'Långt flyg men nu är vi här. Första kvällen åt vi pho på en plastpall – bästa maten hittills!',photos:[{src:fp('Saigon skyline night view.jpg'),cap:'Utsikt över stan på kvällen'},{src:fp('Ben Thanh Night Market (37163952675).jpg'),cap:'Nattmarknaden'}]},
+ {date:'2027-01-07',place:'Cape Tribulation',country:'Australien',ll:[-16.09,145.46],title:'Djungeln möter havet',text:'Vi har kört upp till Daintree och sett en krokodil från båten. Varmt och fuktigt, men så vackert.',photos:[{src:fp('Crocodylus porosus - Daintree River.jpg'),cap:'Krokodil i Daintree River'},{src:fp('Cape Tribulation, where the Rainforest meets the Coral Sea - 2013.04 - panoramio.jpg'),cap:'Cape Tribulation'},{src:fp('Myall Creek, Daintree National Park.jpg'),cap:''}]},
+ {date:'2027-01-14',place:'Outer Reef',country:'Australien',ll:[-16.73,146.25],title:'Vi är dykare nu!',text:'Certifikaten är klara. Sov två nätter på båten ute på revet och såg sköldpaddor och en liten haj.',photos:[{src:fp('Great Barrier Reef 4.JPG'),cap:'Ute på revet'}]}];return j}
+
+function render(){const t=today(),T=J.trip,plan=J.plan||[],posts=(J.posts||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
+ const total=Math.round((d(T.end)-d(T.start))/DAY),dn=Math.round((d(t)-d(T.start))/DAY);
+ $('dates').textContent=d(T.start).getUTCDate()+' '+MON[d(T.start).getUTCMonth()]+' '+d(T.start).getUTCFullYear()+' – '+d(T.end).getUTCDate()+' '+MON[d(T.end).getUTCMonth()]+' '+d(T.end).getUTCFullYear();
+ const curStop=plan.find(s=>s.id!=='arn'&&s.id!=='home'&&t>=s.from&&t<s.to);
+ const now=J.now||null;let facts=[];
+ if(dn<0){$('sLbl').textContent='Vi har inte åkt än';$('sPlace').textContent=(-dn===1?'I morgon åker vi!':'Om '+(-dn)+' dagar åker vi');facts=['✈️ Första stoppet: '+((plan[1]&&plan[1].name)||'')]}
+ else if(t>T.end){$('sLbl').textContent='Resan är slut';$('sPlace').textContent='Hemma igen!';facts=['🏠 Tack för att ni följde med']}
+ else{const p=now||curStop;$('sLbl').textContent='Just nu är vi i';$('sPlace').textContent=p?(p.place||p.name)+(p.country?', '+p.country:''):'på väg';
+  facts=['📅 Dag '+(dn+1)+' av '+total];if(p&&p.ll)weather(p.ll)}
+ $('sFacts').innerHTML=facts.map(f=>`<li>${esc(f)}</li>`).join('');
+ $('sBar').style.width=Math.max(0,Math.min(100,dn/total*100))+'%';$('sFrom').textContent=fShort(T.start);$('sTo').textContent=fShort(T.end);
+ $('upd').textContent=J.updated?'Senast uppdaterad '+fDate(J.updated):'';
+ // stops list
+ $('stops').innerHTML=plan.map(s=>{const cls=t>=s.to&&s.id!=='arn'?'done':(t>=s.from&&t<s.to)?'now':(s.id==='arn'&&t>=s.from?'done':'');const when=s.from===s.to?fShort(s.from):fShort(s.from)+' – '+fShort(s.to);
+  return `<li class="${cls}"><span class="dot" aria-hidden="true"></span><span><b>${esc(s.name)}</b>${cls==='now'?' · just nu':''}</span><span class="when">${when}</span></li>`}).join('');
+ // posts
+ gallery=[];const html=posts.slice().reverse().map(p=>{const ph=(p.photos||[]);const g=ph.map(x=>{gallery.push(x);return gallery.length-1});
+  return `<article class="post" id="p-${esc(p.date)}"><div class="ph"><p class="meta">${esc(fDate(p.date))}</p>${p.title?`<h3>${esc(p.title)}</h3>`:''}<p class="where">📍 ${esc(p.place)}${p.country?', '+esc(p.country):''}</p>${p.text?`<p class="txt">${esc(p.text)}</p>`:''}</div>
+  ${ph.length?`<div class="grid n${Math.min(ph.length,4)}">`+ph.slice(0,ph.length>4?4:ph.length).map((x,k)=>`<button type="button" data-g="${g[k]}" aria-label="Visa bilden större${x.cap?': '+esc(x.cap):''}"><img src="${esc(x.src)}" alt="${esc(x.cap||p.place)}" loading="lazy"></button>`).join('')+`</div>${ph.length>4?`<p class="cap">+ ${ph.length-4} bilder till – tryck på en bild och bläddra</p>`:''}`:''}</article>`}).join('');
+ $('posts').innerHTML=html||`<div class="empty"><span class="hand">Snart kommer de första bilderna!</span>Här lägger vi upp hälsningar och bilder från varje ställe under resan. Titta in igen när vi har åkt.</div>`;
+ drawMap(plan,posts,now||(curStop?{ll:curStop.ll,place:curStop.name}:null),t)}
+
+function weather(ll){fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ll[0]}&longitude=${ll[1]}&current=temperature_2m,weather_code&timezone=auto`).then(r=>r.json()).then(w=>{
+ const c=w.current||{},wx=WX[c.weather_code]||['🌡️',''];const off=w.utc_offset_seconds||0;const lt=new Date(Date.now()+off*1000);const hh=String(lt.getUTCHours()).padStart(2,'0'),mm=String(lt.getUTCMinutes()).padStart(2,'0');
+ const ul=$('sFacts');if(!ul)return;ul.insertAdjacentHTML('beforeend',`<li>🕒 Klockan är ${hh}:${mm} där</li>`+(c.temperature_2m!=null?`<li>${wx[0]} ${Math.round(c.temperature_2m)}°${wx[1]?' och '+wx[1]:''}</li>`:''))}).catch(()=>{})}
+
+function drawMap(plan,posts,now,t){if(!window.L){$('map').innerHTML='<p style="padding:20px">Kartan kunde inte laddas just nu.</p>';return}
+ if(!map){map=L.map('map',{scrollWheelZoom:false,worldCopyJump:true});L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:18,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'}).addTo(map)}
+ layers.forEach(l=>map.removeLayer(l));layers=[];const add=l=>{l.addTo(map);layers.push(l);return l};
+ // planned route, drawn from the plan's legs
+ const arc=(a,b)=>{const out=[],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],dx=b[1]-a[1],dy=b[0]-a[0],c=[mid[0]+dx*.2,mid[1]-dy*.2];for(let i=0;i<=40;i++){const s=i/40,u=1-s;out.push([u*u*a[0]+2*u*s*c[0]+s*s*b[0],u*u*a[1]+2*u*s*c[1]+s*s*b[1]])}return out};
+ plan.forEach(s=>(s.legs||[]).forEach(l=>{let pts=l.p;if(l.arc){let q=[];for(let i=1;i<pts.length;i++)q=q.concat(arc(pts[i-1],pts[i]));pts=q}const done=t>=s.from;
+  add(L.polyline(pts,done?{color:'#FF7A50',weight:5,opacity:.95}:{color:'#2BB3A6',weight:3,opacity:.8,dashArray:'6 8'}))}));
+ plan.forEach(s=>{if(s.id==='arn'||s.id==='home')return;add(L.marker(s.ll,{icon:L.divIcon({className:'',html:'<div class="stoppin"></div>',iconSize:[12,12]}),title:s.name}).bindPopup(`<b>${esc(s.name)}</b><br>${fShort(s.from)} – ${fShort(s.to)}`))});
+ posts.forEach(p=>{if(!p.ll)return;const ph=(p.photos||[])[0];const ic=ph?L.divIcon({className:'',html:`<div class="thumbpin" style="background-image:url('${esc(ph.src)}')"></div>`,iconSize:[46,46],iconAnchor:[23,23]}):L.divIcon({className:'',html:'<div class="stoppin"></div>',iconSize:[12,12]});
+  add(L.marker(p.ll,{icon:ic,title:p.place}).on('click',()=>{const el=document.getElementById('p-'+p.date);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}))});
+ if(now&&now.ll)add(L.marker(now.ll,{icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:1000,title:'Här är vi nu'}).bindPopup('<b>Här är vi nu</b><br>'+esc(now.place||'')));
+ const aus=plan.filter(s=>s.id!=='arn'&&s.id!=='home').map(s=>s.ll);
+ if(now&&now.ll&&t>=J.trip.start&&t<=J.trip.end){map.setView(now.ll,region(now.ll))}else map.fitBounds(L.latLngBounds(aus),{padding:[20,20]})}
+const region=ll=>ll[0]>-9?6:5;
+
+// lightbox
+function openLb(i){gi=(i+gallery.length)%gallery.length;const x=gallery[gi];$('lbImg').src=x.src;$('lbImg').alt=x.cap||'';$('lbCap').textContent=x.cap||'';$('lb').classList.add('show');$('lbX').focus()}
+function closeLb(){$('lb').classList.remove('show')}
+$('posts').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b)openLb(+b.dataset.g)});
+$('lbX').onclick=closeLb;$('lbP').onclick=()=>openLb(gi-1);$('lbN').onclick=()=>openLb(gi+1);
+$('lb').addEventListener('click',e=>{if(e.target===$('lb'))closeLb()});
+addEventListener('keydown',e=>{if(!$('lb').classList.contains('show'))return;if(e.key==='Escape')closeLb();if(e.key==='ArrowRight')openLb(gi+1);if(e.key==='ArrowLeft')openLb(gi-1)});
+let tx=0;$('lb').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});$('lb').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50)openLb(gi+(dx<0?1:-1))});
+
+function load(){fetch('journal.json?t='+Date.now()).then(r=>r.json()).then(j=>{J=DEMO?demoData(j):j;if(DEMO)$('demoNote').innerHTML='<p class="demo">👀 Det här är en förhandsvisning med exempelbilder – så här kommer sidan att se ut under resan.</p>';render()}).catch(()=>{$('sLbl').textContent='Kunde inte ladda resan just nu – prova att ladda om sidan.'})}
+load();setInterval(load,5*60*1000);
+})();
+</script>
+</body>
+</html>
