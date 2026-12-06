@@ -121,6 +121,7 @@ footer{color:var(--muted);font-size:16px;padding:20px 0 56px;border-top:1px soli
 .bub .bn{position:absolute;top:-4px;right:-6px;background:var(--red);color:#fff;font:700 13px var(--body);border-radius:999px;padding:2px 7px;border:2px solid #fff}
 .bub .bl{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;background:rgba(14,42,56,.88);color:#fff;font:700 12px var(--body);padding:3px 8px;border-radius:8px;white-space:nowrap}
 .bub .bimg{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}.bub:hover .bimg{transform:scale(1.1)}
+.bub.stack .bimg{box-shadow:5px -5px 0 -1px #fff,5px -5px 0 1px rgba(22,41,74,.35),10px -10px 0 -1px #fff,10px -10px 0 1px rgba(22,41,74,.25),0 4px 12px rgba(0,0,0,.3)}
 .bubIn{animation:bubIn .6s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d,0s)}
 @keyframes bubIn{0%{opacity:0;transform:translateY(-26px) scale(.4)}100%{opacity:1;transform:none}}
 .bub.pop .bimg{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
@@ -275,16 +276,16 @@ function drawMap(plan,posts,now,t){if(!window.L){$('map').innerHTML='<p style="p
  const nowG=now&&now.ll&&!over?groups.find(g=>dist(g.ll,now.ll)<15):null;
  groups.forEach(g=>{if(g===nowG)return;const ph=g.photos[0];const n=g.photos.length;
   const ic=L.divIcon({className:'',html:`<div class="${FIRSTB?'bubIn':''}" style="--d:${(.15*BUBS.length+.3).toFixed(2)}s"><div class="bub">${ph?`<span class="bimg" style="background-image:url('${esc(ph.src)}')"></span>`:'<span class="bimg none">📍</span>'}${n>1?`<span class="bn">${n}</span>`:''}<span class="bl">${esc(g.place)}</span></div></div>`,iconSize:[BW,BW],iconAnchor:[BW/2,BW/2]});
-  BUBS.push({ll:g.ll,r:BW/2+16,m:add(L.marker(g.ll,{icon:ic,title:g.place+(n?', '+n+(n===1?' bild':' bilder'):'')}).on('click',e=>{if(n)bubbleOpen(e.target,g.photos,g.place);else{const el=document.getElementById('p-'+g.date);if(el)el.scrollIntoView({behavior:'smooth'})}}))})});
+  const B={ll:g.ll,place:g.place,n,photos:g.photos,m:null};BUBS.push(B);B.m=add(L.marker(g.ll,{icon:ic,title:g.place+(n?', '+n+(n===1?' bild':' bilder'):'')}).on('click',e=>{if(B.group&&B.group.length>1){openGroup(B);return}if(n)bubbleOpen(e.target,g.photos,g.place);else{const el=document.getElementById('p-'+g.date);if(el)el.scrollIntoView({behavior:'smooth'})}}))});
  if(now&&now.ll&&!over){const ph=nowG&&nowG.photos[0];const n=nowG?nowG.photos.length:0;
   const ic=L.divIcon({className:'',html:`<div class="${FIRSTB?'bubIn':''}" style="--d:.1s"><div class="bub live">${ph?`<span class="bimg" style="background-image:url('${esc(ph.src)}')"></span>`:'<span class="bimg none">😎</span>'}${n>1?`<span class="bn">${n}</span>`:''}<span class="bl">Här är vi nu!</span></div></div>`,iconSize:[LW,LW],iconAnchor:[LW/2,LW/2]});
-  BUBS.unshift({ll:now.ll,r:LW/2+8,m:add(L.marker(now.ll,{icon:ic,zIndexOffset:1000,title:'Här är vi nu: '+(now.place||'')}).on('click',e=>{if(n)bubbleOpen(e.target,nowG.photos,now.place||nowG.place)}))})}
+  BUBS.unshift({live:true,ll:now.ll,place:now.place||(nowG&&nowG.place)||'',photos:nowG?nowG.photos:[],n,m:add(L.marker(now.ll,{icon:ic,zIndexOffset:1000,title:'Här är vi nu: '+(now.place||'')}).on('click',e=>{const L0=BUBS.find(b=>b.live);if(L0&&L0.group&&L0.group.length>1){openGroup(L0);return}if(n)bubbleOpen(e.target,nowG.photos,now.place||nowG.place)}))})}
  const aus=plan.filter(s=>s.id!=='arn'&&s.id!=='home').map(s=>s.ll);
  // small true-position dots under the bubbles
  BUBS.forEach(b=>{const el=b.m.getElement&&b.m.getElement();if(el)el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.m.fire('click')}})});
  BUBS.forEach(b=>add(L.circleMarker(b.ll,{radius:4,color:'#fff',weight:2,fillColor:'#CF3B2E',fillOpacity:1})));
  if(started){const pts=been.map(b=>b.ll);if(!over&&fut[0])pts.push(fut[0].ll);map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:SM?[40,40]:[60,60],paddingBottomRight:SM?[50,70]:[80,90],maxZoom:7})}else map.fitBounds(L.latLngBounds(aus),{padding:[24,24]});
- if(!map._spread){map._spread=1;map.on('zoomend',spread)}spread()}
+ if(!map._spread){map._spread=1;map.on('zoomend',spread)}spread();setTimeout(()=>document.querySelectorAll('.bubIn').forEach(e=>e.classList.remove('bubIn')),3500)}
 // tap a bubble: it pops, the map glides to it, then the photos open out of it
 function bubbleOpen(marker,photos,title){const el=marker.getElement&&marker.getElement();const bub=el&&el.querySelector('.bub');if(!bub){openSet(photos,0,null,title);return}
  bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop');
@@ -293,9 +294,28 @@ function bubbleOpen(marker,photos,title){const el=marker.getElement&&marker.getE
  const p=map.latLngToContainerPoint(ll),sz=map.getSize();const far=Math.abs(p.x-sz.x/2)>sz.x*.2||Math.abs(p.y-sz.y/2)>sz.y*.2||tz!==z;
  if(far){map.once('moveend',()=>setTimeout(open,80));map.flyTo(ll,tz,{duration:.7,easeLinearity:.3});setTimeout(open,1300)}else setTimeout(open,260)}
 // keep photo bubbles from covering each other: nudge them apart in screen space (newest and "now" keep their spot)
-let BUBS=[];function spread(){if(!map)return;const placed=[];const order=BUBS.length?[BUBS[0]].concat(BUBS.slice(1).reverse()):[];
- order.forEach(b=>{let p=map.latLngToLayerPoint(b.ll);for(let it=0;it<24;it++){let moved=false;for(const q of placed){const d=p.distanceTo(q.p),mn=b.r+q.r+6;if(d<mn){const v=d>.5?p.subtract(q.p).divideBy(d):L.point(-.9,-.45);p=q.p.add(v.multiplyBy(mn));moved=true}}if(!moved)break}
-  b.m.setLatLng(map.layerPointToLatLng(p));placed.push({p,r:b.r})})}
+// Bubbles always sit on their real place. When places are too close to tell apart at this zoom,
+// they merge into one stacked bubble (newest place on top); tapping it zooms in until they separate.
+let BUBS=[];function spread(){if(!map)return;const SM=innerWidth<=600,BW=SM?52:60,LW=SM?72:84;
+ const live=BUBS.find(b=>b.live),rest=BUBS.filter(b=>!b.live).slice().reverse();// newest first
+ const pt=b=>map.latLngToContainerPoint(b.ll),groups=[];
+ rest.forEach(b=>{const p=pt(b);let g=groups.find(g=>g.p.distanceTo(p)<BW*1.05);if(g)g.m.push(b);else groups.push({p,m:[b]})});
+ const lp=live&&pt(live);if(live)live.group=[live];
+ groups.forEach(g=>{const lead=g.m[0],el=lead.m.getElement();
+  g.m.forEach((b,k)=>{b.group=g.m;const e=b.m.getElement();if(e)e.style.display=k?'none':''});
+  // a place right under "Här är vi nu" joins it instead of hiding it
+  const underLive=lp&&lp.distanceTo(g.p)<(LW+BW)/2*.8;if(el)el.style.display=underLive?'none':'';
+  if(underLive)live.group=live.group.concat(g.m);
+  if(!el)return;const bn=el.querySelector('.bn'),bl=el.querySelector('.bl'),bub=el.querySelector('.bub');
+  const tot=g.m.reduce((a,b)=>a+b.n,0);bub.classList.toggle('stack',g.m.length>1);
+  if(bl)bl.textContent=g.m.length>1?lead.place+' + '+(g.m.length-1)+(g.m.length>2?' ställen':' ställe'):lead.place;
+  let badge=bn;if(!badge&&tot>1){badge=document.createElement('span');badge.className='bn';bub.appendChild(badge)}if(badge){badge.textContent=tot;badge.style.display=tot>1?'':'none'}
+  lead.m.options.title=g.m.length>1?g.m.map(x=>x.place).join(', ')+': tryck för att zooma in':lead.place});
+ const le=live&&live.m.getElement();if(le){const extra=(live.group||[]).length-1,b=le.querySelector('.bub');b.classList.toggle('stack',extra>0);le.querySelector('.bl').textContent=extra>0?'Här är vi nu! (+'+extra+')':'Här är vi nu!'}}
+function openGroup(B){const g=B.group;const bounds=L.latLngBounds(g.map(x=>x.ll));const z=map.getZoom(),mz=map.getMaxZoom()||18;
+ const target=Math.min(mz,Math.max(z+2,map.getBoundsZoom(bounds,false,L.point(160,160))));
+ if(target<=z+.01||bounds.getNorthEast().distanceTo(bounds.getSouthWest())<500){const ph=[].concat(...g.map(x=>x.photos||[]));if(ph.length)bubbleOpen(B.m,ph,g.map(x=>x.place).join(' och '));return}
+ map.flyToBounds(bounds,{padding:[90,90],maxZoom:target,duration:.8})}
 const region=ll=>ll[0]>-9?6:5;
 const dist=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,q=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(q))};
 
