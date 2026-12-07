@@ -360,15 +360,21 @@ P.ppp=[-20.49,148.55];
 const IDS0=['arn','hcm','dain','dyk','mag','wh','lei','kg','noo','bne','byr','syd','blue','hun','food','home'];
 // Booked Dec 2026: Arlanda → Ho Chi Minh City 31 Dec and Ho Chi Minh City → Sydney 5 Jan. So Sydney comes first,
 // then we fly up to Cairns while the tropical north is still early in its wet season and travel south from there.
-const IDS=['arn','hcm','syd','blue','hun','food','dain','dyk','mag','wh','lei','kg','noo','bne','byr','home'];
-const reorder=a=>IDS.map(id=>a[IDS0.indexOf(id)]).concat(a.slice(IDS0.length));
-BSTOPS=reorder(BSTOPS);BMEDIA=reorder(BMEDIA);BREG=reorder(BREG);
+const IDS=['arn','hcm','syd','blue','hun','food','dain','dyk','mag','wh','lei','kg','noo','bne','byr','gor','mel','home'];
+// stops added after the first plan (not in IDS0): their own card, photos and map size
+const XSTOP={mel:{ll:[-37.814,144.963],z:12.5,name:'Melbourne',eye:'',hand:'Kaffe i gränderna',lead:'Australiens kultur- och matstad: gränder fulla av kaféer och street art, marknader och St Kilda vid havet. Härifrån flyger vi hem.',must:['Street art i Hosier Lane och gränderna','Queen Victoria Market','Små pingviner vid St Kilda-piren i skymningen','Middag i Fitzroy eller Chinatown'],photo:['Melbourne yarra afternoon.jpg','Diliff']},
+ gor:{ll:[-38.665,143.104],z:10,name:'Great Ocean Road',eye:'',hand:'Twelve Apostles i solnedgång',lead:'En av världens vackraste kustvägar: surfbyar, regnskog med koalor och kalkstenspelarna Twelve Apostles. Två nätter med hyrbil innan vi avslutar i Melbourne.',must:['Twelve Apostles och Loch Ard Gorge','Koalor i träden vid Kennett River','Surfstränderna i Torquay och Bells Beach','Övernatta i Lorne eller Apollo Bay'],photo:['Princetown (AU), Port Campbell National Park, Twelve Apostles -- 2019 -- 0969.jpg','Dietmar Rabich']}};
+const XMEDIA={mel:{g:[['Melbourne yarra afternoon.jpg','Diliff','Yarra River och skylinen'],['Hosier Lane Melbourne. (25242293926).jpg','Bernard Spragg','Street art i Hosier Lane'],['Melbourne (AU), Yarra River -- 2019 -- 1419.jpg','Dietmar Rabich','Southbank längs floden']]},
+ gor:{g:[['Great Ocean Road, Lorne, Australia - Feb 2012.jpg','Diliff','Vägen längs klipporna vid Lorne'],['Princetown (AU), Port Campbell National Park, Twelve Apostles -- 2019 -- 0969.jpg','Dietmar Rabich','Twelve Apostles'],['Island Archway, Great Ocean Rd, Victoria, Australia - Nov 08.jpg','Diliff','Kalkstensbågar vid Loch Ard Gorge']]}};
+const XREG={mel:0.3,gor:0.9};
+const reorder=(a,x)=>IDS.map(id=>IDS0.includes(id)?a[IDS0.indexOf(id)]:x[id]).concat(a.slice(IDS0.length));
+BSTOPS=reorder(BSTOPS,XSTOP);BMEDIA=reorder(BMEDIA,XMEDIA);BREG=reorder(BREG,XREG);
 const LOCKED={hcm:4};// booked: Asia stop is fixed to 4 nights between the two booked flights
-const DEFN={hcm:4,syd:4,blue:2,hun:2,food:3,dain:5,dyk:6,mag:4,wh:4,lei:3,kg:3,noo:4,bne:4,byr:7};
+const DEFN={hcm:4,syd:4,blue:2,hun:2,food:3,dain:4,dyk:6,mag:3,wh:4,lei:3,kg:3,noo:3,bne:3,byr:5,mel:4,gor:2};
 const MINN={dyk:5,wh:2,kg:2};
 const L=(m,t,p,d,h,pr,kr,x)=>Object.assign({m,t,p,d,h,pr,kr:kr||0},x||{});
 const PASS='ingår i busspasset';
-const NN={cns:'Cairns',tsv:'Townsville',air:'Airlie Beach',bnd:'Bundaberg',hvb:'Hervey Bay',rbw:'Rainbow Beach',noo:'Noosa',bne:'Brisbane',byr:'Byron Bay',syd:'Sydney'};
+const NN={mel:'Melbourne',cns:'Cairns',tsv:'Townsville',air:'Airlie Beach',bnd:'Bundaberg',hvb:'Hervey Bay',rbw:'Rainbow Beach',noo:'Noosa',bne:'Brisbane',byr:'Byron Bay',syd:'Sydney'};
 const HUBS=['cns','tsv','air','bnd','hvb','rbw','noo','bne','byr','syd'];
 const SEG={
  'cns-tsv':{def:'bus',bus:[L('bus','Greyhound Cairns → Townsville',[P.cns,[-17.09,145.79],[-17.34,145.92],P.inn,[-17.93,145.92],P.card,[-18.65,146.16],[-19.05,146.39],P.tsv],'ca 5 h',5,PASS,0,{pass:1})],
@@ -397,6 +403,8 @@ const MAG_PTS=[P.tsv,[-19.22,146.84],[-19.16,146.85],P.mag];
 const KAT_PTS=[P.syd,[-33.85,151.10],[-33.82,151.00],[-33.77,150.85],[-33.75,150.69],[-33.76,150.62],[-33.70,150.56],[-33.72,150.43],[-33.71,150.37],P.kat];
 const POK_PTS=[P.syd,[-33.70,151.10],[-33.55,151.20],[-33.42,151.34],[-33.20,151.40],[-32.95,151.42],[-32.83,151.36],P.pok];
 // each stop: hub it leaves from, legs in and out, activities (kr for two), room per night, nights not paid as hotel
+const GOR_PTS=[[-37.814,144.963],[-37.86,144.85],[-38.0,144.55],[-38.15,144.36],[-38.33,144.32],[-38.41,144.19],[-38.46,144.10],[-38.54,143.97],[-38.62,143.89],[-38.67,143.83],[-38.757,143.67],[-38.75,143.55],[-38.68,143.39],[-38.70,143.24],[-38.665,143.104]];
+const GOR_BACK=[[-38.665,143.104],[-38.62,143.00],[-38.45,143.05],[-38.33,143.07],[-38.34,143.58],[-38.22,143.95],[-38.15,144.36],[-38.0,144.55],[-37.86,144.85],[-37.814,144.963]];
 const DEF={
  dain:{hub:'cns',act:1800,room:1200,car:2300,in:[L('car','Bil Cairns → Cape Tribulation',DAIN_PTS,'ca 2,5 h + kabelfärja',2.5,'hyrbil ca 350–550 kr/dag',0,{how:'<b>Så gör ni:</b> hyr bil på Cairns flygplats i 4 dagar. Kör Captain Cook Highway via Port Douglas och ta Daintree-färjan över floden – vägen är asfalterad hela vägen till Cape Tribulation, ingen 4WD behövs. Vill ni slippa köra finns guidade dagsturer från Cairns.'})],
   out:[L('car','Bil tillbaka till Cairns',rev(DAIN_PTS),'ca 2,5 h',2.5,'lämna bilen i Cairns')]},
@@ -415,7 +423,10 @@ const DEF={
  blue:{hub:'syd',act:800,room:1350,in:[L('car','Hyrbil Sydney → Blue Mountains',KAT_PTS,'ca 1,5–2 h',1.75,'ca 250–550 kr/dag',0,{how:CAR_SYD})],out:[L('car','Hyrbil Blue Mountains → Sydney',rev(KAT_PTS),'ca 1,5–2 h',1.75,'lämna bilen')]},
  hun:{hub:'syd',act:800,room:1700,in:[L('car','Hyrbil Sydney → Hunter Valley',POK_PTS,'ca 2,5 h',2.5,'ca 250–550 kr/dag',0,{how:CAR_SYD})],out:[L('car','Hyrbil tillbaka till Sydney',rev(POK_PTS),'ca 2,5 h',2.5,'lämna bilen')]},
  food:{hub:'syd',act:6500,room:1700,in:[],out:[]},
- hcm:{act:3140,room:700}
+ hcm:{act:3140,room:700},
+ mel:{hub:'mel',act:1300,room:1600,in:[],out:[]},
+ gor:{hub:'mel',act:400,room:1400,car:2000,in:[L('car','Hyrbil Melbourne → Great Ocean Road',GOR_PTS,'ca 5–6 h körning med stopp, 2 dagar',5.5,'ca 300–550 kr/dag + bensin',0,{how:'<b>Så gör ni:</b> hyr bil i Melbourne i 3 dagar. Kör kustvägen västerut via Torquay, Lorne och Apollo Bay – sov en natt i Lorne eller Apollo Bay och en nära Port Campbell. Se Twelve Apostles i solnedgången eller tidigt på morgonen för att slippa bussarna. Kör hem inlandsvägen, den går fortare.'})],
+  out:[L('car','Inlandsvägen tillbaka till Melbourne',GOR_BACK,'ca 3 h',3,'lämna bilen i Melbourne')]}
 };
 const DIRECT={'blue>hun':[L('car','Hyrbil Blue Mountains → Hunter Valley',[P.kat,[-33.63,150.28],[-33.51,150.28],[-33.54,150.42],[-33.55,150.66],[-33.60,150.75],[-33.61,150.82],[-33.38,150.99],[-33.20,151.05],[-32.94,151.14],P.pok],'ca 3 h',3,'samma hyrbil',0,{how:'<b>Tips:</b> kör via Bells Line of Road – snyggare än motorvägen. Bestäm vem som kör efter vinprovningen, eller boka en guidad vingårdstur på plats. Gränsen i Australien är 0,5 promille.'})]};
 const PLAN0={off:['food'],n:{},alt:{},acts:{},custom:[],dep:'2026-12-31'};
@@ -428,12 +439,13 @@ const AP={air:{g:L('bus','Shuttle Airlie Beach → Proserpine flygplats',[P.air,
  rbw:{g:L('bus','Buss Rainbow Beach → Sunshine Coast flygplats',[P.rbw,[-26.03,152.85],[-26.30,152.95],[-26.45,153.05],P.mcy],'ca 2 h',2,'ca 300 kr',300)},
  noo:{g:L('car','Shuttle Noosa → Sunshine Coast flygplats',[P.noo,[-26.48,153.08],P.mcy],'ca 30 min',0.5,'ca 150 kr',150)},
  byr:{g:L('bus','Shuttle Byron → Ballina flygplats',[P.byr,[-28.70,153.57],[-28.78,153.55],P.bal],'ca 40 min',0.7,'ca 130–200 kr',170)},
- syd:{g:L('car','Tåg ut till flygplatsen',[P.syd,[-33.91,151.19],P.syd_ap],'ca 20 min',0.3,'ca 130 kr',130)}};
+ syd:{g:L('car','Tåg ut till flygplatsen',[P.syd,[-33.91,151.19],P.syd_ap],'ca 20 min',0.3,'ca 130 kr',130)},
+ mel:{g:L('bus','SkyBus ut till flygplatsen',[[-37.818,144.952],[-37.79,144.93],[-37.72,144.88],[-37.67,144.84]],'ca 30 min',0.5,'ca 120 kr',120),gi:L('bus','SkyBus in till stan',[[-37.67,144.84],[-37.72,144.88],[-37.79,144.93],[-37.818,144.952]],'ca 30 min',0.5,'ca 120 kr',120)}};
 AP.air.gi=L('bus','Shuttle Proserpine flygplats → Airlie Beach',rev(AP.air.g.p),'ca 40 min',0.7,'ca 200 kr',200);
 AP.noo.gi=L('car','Shuttle Sunshine Coast flygplats → Noosa',rev(AP.noo.g.p),'ca 30 min',0.5,'ca 150 kr',150);
 AP.byr.gi=L('bus','Shuttle Ballina flygplats → Byron Bay',rev(AP.byr.g.p),'ca 40 min',0.7,'ca 130–200 kr',170);
 AP.syd.gi=L('car','Tåg in till stan',rev(AP.syd.g.p),'ca 20 min',0.3,'ca 130 kr',130);
-const HUBAP={cns:'CNS',tsv:'TSV',air:'PPP',bnd:'BDB',hvb:'HVB',rbw:'MCY',noo:'MCY',bne:'BNE',byr:'BNK',syd:'SYD'};
+const HUBAP={mel:'MEL',cns:'CNS',tsv:'TSV',air:'PPP',bnd:'BDB',hvb:'HVB',rbw:'MCY',noo:'MCY',bne:'BNE',byr:'BNK',syd:'SYD'};
 // airports and roughly which direct domestic routes exist (approximate – check Qantas, Virgin, Jetstar, Rex)
 const APT={SGN:['Ho Chi Minh City',P.sgnap],CNS:['Cairns',[-16.88,145.75]],TSV:['Townsville',[-19.25,146.77]],HTI:['Hamilton Island',[-20.36,148.95]],PPP:['Proserpine',P.ppp],MKY:['Mackay',[-21.17,149.18]],ROK:['Rockhampton',[-23.38,150.48]],GLT:['Gladstone',[-23.87,151.22]],BDB:['Bundaberg',[-24.90,152.32]],HVB:['Hervey Bay',[-25.32,152.88]],MCY:['Sunshine Coast',P.mcy],BNE:['Brisbane',[-27.38,153.12]],OOL:['Gold Coast',[-28.16,153.50]],BNK:['Ballina',P.bal],CFS:['Coffs Harbour',[-30.32,153.12]],PQQ:['Port Macquarie',[-31.43,152.86]],NTL:['Newcastle',[-32.79,151.83]],SYD:['Sydney',P.syd_ap],CBR:['Canberra',[-35.31,149.19]],MEL:['Melbourne',[-37.67,144.84]],LST:['Launceston',[-41.55,147.21]],HBA:['Hobart',[-42.84,147.51]],ADL:['Adelaide',[-34.95,138.53]],PER:['Perth',[-31.94,115.97]],DRW:['Darwin',[-12.41,130.88]],ASP:['Alice Springs',[-23.81,133.90]],AYQ:['Uluru',[-25.19,130.98]],BME:['Broome',[-17.95,122.23]]};
 const MAJ=['SYD','MEL','BNE','ADL','PER','CNS','OOL','CBR','HBA','DRW'],BIG=['SYD','MEL','BNE'];
@@ -460,7 +472,7 @@ function fetchRoad(a,b){const k=rk(a,b);if(ROADS[k]||PEND.has(k)||PEND.size>6)re
  fetch(`https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=simplified&geometries=geojson`).then(r=>r.json()).then(j=>{const r=j.routes&&j.routes[0];if(r){const p=r.geometry.coordinates.map(c=>[c[1],c[0]]);const st=Math.max(1,Math.floor(p.length/180));ROADS[k]={p:p.filter((_,i)=>i%st===0||i===p.length-1),km:r.distance/1000,h:r.duration/3600};
   try{const ks=Object.keys(ROADS);if(ks.length>80)delete ROADS[ks[0]];localStorage.setItem('du27roads',JSON.stringify(ROADS))}catch(e){}roadsUpdated()}}).catch(()=>{}).finally(()=>PEND.delete(k))}
 let roadT=null;function roadsUpdated(){clearTimeout(roadT);roadT=setTimeout(()=>{if(typeof replanQuiet==='function')replanQuiet()},250)}
-function ground(A,B){if(A.hub&&B.hub)return corridorBus(A.hub,B.hub);if(region(A.ll)!==region(B.ll))return null;const d=km(A.ll,B.ll);if(d<10)return [];if(d>1600)return null;
+function ground(A,B){if(A.hub&&B.hub&&HUBS.includes(A.hub)&&HUBS.includes(B.hub))return corridorBus(A.hub,B.hub);if(region(A.ll)!==region(B.ll))return null;const d=km(A.ll,B.ll);if(d<10)return [];if(d>1600)return null;
  const R=ROADS[rk(A.ll,B.ll)];if(!R)fetchRoad(A.ll,B.ll);const road=R?R.km:d*1.3,h=R?R.h*1.12+(R.h>4?0.7:0):road/68+(road>300?0.7:0),bus=road>150;
  return [L(bus?'bus':'car',(bus?'Buss/bil ':'Bil/taxi ')+A.n+' → '+B.n,R?R.p:[A.ll,B.ll],'ca '+hm(h)+(R?'':' (ungefär)'),h,bus?'ca '+fmtk(r50(road*0.9))+' kr':'kort sträcka',bus?r50(road*0.9):0,{road:!!R})]}
 function fly(A,B){if(!A.ap||!B.ap){if(km(A.ll,B.ll)<300)return null;const d=km(A.ll,B.ll),h=0.8+d/750,c=r50(900+d*0.5);return [L('plane','Flyg '+A.n+' → '+B.n,[A.ll,B.ll],'ca '+hm(h)+', ungefär',h,'ca '+fmtk(r50(c*.7))+'–'+fmtk(r50(c*1.5))+' kr',c,{arc:1})]}
@@ -514,12 +526,14 @@ const ACTS={hcm:[['Gatumatstur på moped',1500],['Củ Chi-tunnlarna, halvdag',6
  noo:[['Kustleden i Noosa National Park',0],['Kajak i Noosa Everglades',1600],['Hastings Street',0]],
  bne:[['Lone Pine Koala Sanctuary',800],['Story Bridge Adventure Climb',2300],['South Bank och Streets Beach',0]],
  byr:[['Lysmasktur i Springbrook',2000],['Kajak bland delfiner',1100],['Soluppgång vid Cape Byron',0]],
+ mel:[['Street art i Hosier Lane och gränderna',0],['Queen Victoria Market',0],['Pingvinerna vid St Kilda-piren',0],['Middag i Fitzroy eller Chinatown',1300]],
+ gor:[['Twelve Apostles och Loch Ard Gorge',0],['Koalor vid Kennett River',0],['Surflektion i Torquay',1400],['Helikoptertur över Twelve Apostles',3800]],
  syd:[['BridgeClimb över hamnen',4800],['Surflektion på Manly eller Bondi',900],['Bondi → Coogee längs kusten',0],['Operahuset och Circular Quay',0]],
  blue:[['Scenic World',800],['Three Sisters från Echo Point',0],['Wentworth Falls',0]],
  hun:[['Vinprovning på 3–4 vingårdar',800],['Ost och choklad i Pokolbin',0],['Bo över på en vingård',0]],
  food:[['Finkrog: Saint Peter eller Sixpenny',3800],['Bennelong inne i Operahuset',2700],['Lunch på Bathers’ Pavilion',0]]};
 const PRESETS=[['Port Douglas',[-16.48,145.46]],['Mission Beach',[-17.87,146.11]],['Agnes Water & 1770',[-24.21,151.90]],['Rainbow Beach',[-25.90,153.09]],['Mooloolaba (Sunshine Coast)',[-26.68,153.12]],['North Stradbroke Island',[-27.43,153.53]],['Gold Coast (Surfers Paradise)',[-28.00,153.43]],['Coffs Harbour',[-30.30,153.11]],['Port Macquarie',[-31.43,152.91]],['Port Stephens',[-32.72,152.11]],['Jervis Bay',[-35.05,150.70]],['Melbourne',[-37.81,144.96]],['Great Ocean Road (Lorne)',[-38.54,143.98]],['Uluru',[-25.34,131.04]],['Tasmanien (Hobart)',[-42.88,147.33]]];
-const HLL={cns:P.cns,tsv:P.tsv,air:P.air,bnd:P.bnd,hvb:P.hvb,rbw:P.rbw,noo:P.noo,bne:P.bne,byr:P.byr,syd:P.syd};
+const HLL={mel:[-37.814,144.963],cns:P.cns,tsv:P.tsv,air:P.air,bnd:P.bnd,hvb:P.hvb,rbw:P.rbw,noo:P.noo,bne:P.bne,byr:P.byr,syd:P.syd};
 const actOf=id=>{const a=(PLAN.acts&&PLAN.acts[id])||{};const base=(ACTS[id]||[]).map((x,i)=>({t:x[0],kr:x[1],i,on:!(a.off||[]).includes(i)}));const add=(a.add||[]).map((x,j)=>({t:x.t,kr:x.kr||0,j,on:true,own:1}));return base.concat(add)};
 const actCost=id=>actOf(id).filter(x=>x.on).reduce((s,x)=>s+x.kr,0);
 function customDef(c){return{act:0,room:1300}}
