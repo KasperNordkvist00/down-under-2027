@@ -325,7 +325,7 @@ let BSTOPS=[
  {ll:P.kat,z:12.5,name:'Blue Mountains',eye:'Stopp 11 · 18–20 feb · 2 nätter',hand:'Three Sisters i solnedgång',lead:'Blåskimrande eukalyptusskog, stup och vattenfall väster om Sydney.',must:['Three Sisters från Echo Point','Scenic World','Wentworth Falls'],photo:['Blue mountains - three sisters.jpg','Diliff']},
  {ll:P.pok,z:12.5,name:'Hunter Valley',eye:'Stopp 12 · 20–22 feb · 2 nätter',hand:'Shiraz & Semillon',lead:'Australiens äldsta vindistrikt med över 150 vingårdar.',must:['Vinprovning på 3–4 vingårdar','Ost och choklad i Pokolbin','Bo över på en vingård'],photo:['Pokolbin, Australia (Unsplash).jpg','']},
  {ll:P.sydfood,z:14,name:'Mat & vin i Sydney',eye:'22–25 feb · 3 nätter',hand:'Kvällar att fira',lead:'Middagar från Good Food Guide – passar bra en kväll eller två i Sydney.',must:['Saint Peter eller Sixpenny för finkrog','Bennelong inne i Operahuset','Bathers’ Pavilion vid Balmoral Beach'],photo:['Sydney Opera House - Dec 2008.jpg','']},
- {ll:P.arn,z:6,name:'Hemma igen',eye:'26 feb',hand:'Vi ses Down Under!',lead:'Brunbrända, certifierade dykare och med en vinlåda för mycket.',must:['8 veckor','12 stopp i Australien','Flyg, buss, båt, bil och segelbåt'],photo:['Whitehaven Beach, Whitsunday Islands National Park.jpg','Timothy Wakeham'],home:true}
+ {ll:P.arn,z:6,name:'Hemma igen',eye:'26 feb',hand:'Vi ses Down Under!',lead:'Brunbrända, certifierade dykare och med en vinlåda för mycket.',must:['8,5 veckor','14 stopp i Australien','Flyg, buss, båt, bil och segelbåt'],photo:['Whitehaven Beach, Whitsunday Islands National Park.jpg','Timothy Wakeham'],home:true}
 ];
 
 
@@ -370,7 +370,7 @@ const XREG={mel:0.3,gor:0.9};
 const reorder=(a,x)=>IDS.map(id=>IDS0.includes(id)?a[IDS0.indexOf(id)]:x[id]).concat(a.slice(IDS0.length));
 BSTOPS=reorder(BSTOPS,XSTOP);BMEDIA=reorder(BMEDIA,XMEDIA);BREG=reorder(BREG,XREG);
 const LOCKED={hcm:4};// booked: Asia stop is fixed to 4 nights between the two booked flights
-const DEFN={hcm:4,syd:4,blue:2,hun:2,food:3,dain:4,dyk:6,mag:3,wh:4,lei:3,kg:3,noo:3,bne:3,byr:5,mel:4,gor:2};
+const DEFN={hcm:4,syd:4,blue:2,hun:2,food:3,dain:5,dyk:6,mag:3,wh:4,lei:3,kg:3,noo:3,bne:3,byr:6,mel:5,gor:3};
 const MINN={dyk:5,wh:2,kg:2};
 const L=(m,t,p,d,h,pr,kr,x)=>Object.assign({m,t,p,d,h,pr,kr:kr||0},x||{});
 const PASS='ingår i busspasset';
@@ -511,7 +511,7 @@ function legsBetween(a,b,used){if(DIRECT[a+'>'+b])return DIRECT[a+'>'+b].map(l=>
  let mid=travel(A,B,a+'>'+b,used);if(!mid.length&&!pre.length&&!post.length)mid=[L('car','Vidare i '+A.n,[A.ll,B.ll],'kort sträcka',0.3,'–')];
  return pre.concat(mid,post)}
 const MON=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
-const MAXD=56;const D0=()=>{const t=Date.parse((PLAN&&PLAN.dep)||'2026-12-31');return isNaN(t)?Date.UTC(2026,11,31):t};const DEADLINE=MAXD;
+const MAXD=59;const D0=()=>{const t=Date.parse((PLAN&&PLAN.dep)||'2026-12-31');return isNaN(t)?Date.UTC(2026,11,31):t};const DEADLINE=MAXD;
 const dt=d=>{const x=new Date(D0()+d*864e5);return[x.getUTCDate(),MON[x.getUTCMonth()]]};
 const span=(a,b)=>{const[x,m1]=dt(a),[y,m2]=dt(b);return m1===m2?`${x}–${y} ${m2}`:`${x} ${m1}–${y} ${m2}`};
 let ROUTE=null;
@@ -745,7 +745,7 @@ function actsHtml(id){const A=actOf(id),on=A.filter(x=>x.on).length;return `<det
 function resHtml(){return RES.map((r,i)=>`<li><button type="button" data-res="${i}"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></button></li>`).join('')}
 function candHtml(){if(!CAND)return '';const left=MAXD-ROUTE.days;return `<div class="pcand"><p class="pk">Valt ställe</p><input id="cName" maxlength="60" value="${esc(CAND.name)}" aria-label="Namn på stället">
  <label class="pafter">Efter <select id="pAfter">${STOPS.filter(s=>s.id!=='home').map(s=>`<option value="${s.id}" ${CAND.after===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
- ${left<1?`<p class="pwarn">Ni har inga dagar kvar inom 8 veckor – ta bort en natt någonstans först.</p>`:''}
+ ${left<1?`<p class="pwarn">Ni har inga dagar kvar – hemma senast 28 feb – ta bort en natt någonstans först.</p>`:''}
  <div class="pbtns"><button type="button" class="start" id="cAdd" ${left<1?'disabled':''}>Lägg till (${Math.min(2,Math.max(1,left))} ${Math.min(2,Math.max(1,left))===1?'natt':'nätter'})</button><button type="button" class="pill" id="cCancel">Avbryt</button></div></div>`}
 function renderPlanner(){const T=ROUTE;const over=T.days-MAXD;const[hx,hm2]=dt(T.days);
  const usedAt={};LEGS.forEach((l,n)=>{if(l&&l.used)usedAt[n]=l.used});
@@ -754,7 +754,7 @@ function renderPlanner(){const T=ROUTE;const over=T.days-MAXD;const[hx,hm2]=dt(T
  <p class="phelp">Bocka ur stopp eller aktiviteter ni vill skippa, ändra nätter och välj buss eller flyg. Sök och lägg till egna resmål längst ned.</p>
  <div class="psum">
   <div class="pbig"><b>${fk(T.total)}</b><span>för två · ${fk(T.total/2)} per person</span></div>
-  <div class="pdays ${over>0?'bad':'ok'}"><b>${T.days} av ${MAXD} dagar</b><span>${dx} ${dm} → ${hx} ${hm2} · ${over>0?over+(over===1?' dag':' dagar')+' för mycket – max 8 veckor':over===0?'precis 8 veckor':(-over)+(over===-1?' dag':' dagar')+' kvar av 8 veckor'}</span><div class="pbar"><i style="width:${Math.min(100,T.days/MAXD*100)}%"></i></div></div>
+  <div class="pdays ${over>0?'bad':'ok'}"><b>${T.days} av ${MAXD} dagar</b><span>${dx} ${dm} → ${hx} ${hm2} · ${over>0?over+(over===1?' dag':' dagar')+' för mycket – hemma senast 28 feb':over===0?'hemma precis 28 feb':(-over)+(over===-1?' dag':' dagar')+' kvar till 28 feb'}</span><div class="pbar"><i style="width:${Math.min(100,T.days/MAXD*100)}%"></i></div></div>
   <div class="pbook"><b>✓ Bokat</b><ul>${BOOKED_LIST.map(x=>`<li><span>${x[0]}</span>${esc(x[1])}<em>${fk(x[2]*2)}</em></li>`).join('')}</ul><small>Allt annat är förslag. Bokade flyg: ${fk(BOOKED_LIST.reduce((a,x)=>a+x[2]*2,0))} för två.</small></div>
   <p class="pbr">Transport ${fk(T.transport)} · Boende & aktiviteter ${fk(T.stay)} · Mat ${fk(T.food)} · Försäkring, visum & buffert ${fk(T.other)}</p>
   <p class="pbr">Restid: ✈️ ${fh(T.fly)} · 🚌 ${fh(T.bus)} · 🚗 ${fh(T.car)} · ⛵ ${fh(T.boat)}</p>
@@ -781,7 +781,7 @@ function renderPlanner(){const T=ROUTE;const over=T.days-MAXD;const[hx,hm2]=dt(T
 function replan(keep){buildRoute();saveState();cur=0;buildDots();updDots(-1);renderPlanner();if(keep||USERCAM){TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s)));pinUpto=STOPS.length-1;dirty=true}else showWhole(true)}
 function replanQuiet(){if(FOLLOW)return;if(PLANNER){buildRoute();renderPlanner();TRAILS=[];LEGS.forEach(l=>l&&l.forEach(s=>TRAILS.push(s)));pinUpto=STOPS.length-1;dirty=true}else if(!VEH){buildRoute();trailsUpTo(cur);pinUpto=Math.min(pinUpto,STOPS.length-1);dirty=true}}
 // every change that could make the trip longer must fit within 8 weeks
-function change(fn,keep){const before=JSON.stringify(PLAN),d0=ROUTE.days;fn();buildRoute();if(ROUTE.days>MAXD&&ROUTE.days>d0){PLAN=JSON.parse(before);buildRoute();FLASH=`Det ryms inte inom 8 veckor (${MAXD} dagar). Ta bort en natt eller ett stopp någonstans först.`;renderPlanner();return}replan(keep)}
+function change(fn,keep){const before=JSON.stringify(PLAN),d0=ROUTE.days;fn();buildRoute();if(ROUTE.days>MAXD&&ROUTE.days>d0){PLAN=JSON.parse(before);buildRoute();FLASH=`Det ryms inte – ni måste vara hemma senast 28 februari (${MAXD} dagar). Ta bort en natt eller ett stopp någonstans först.`;renderPlanner();return}replan(keep)}
 function chooseCand(name,ll){CAND={name,ll,after:nearestAfter(ll)};PICK=false;renderPlanner();const c=$('pCand');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'});dirty=true}
 function search(q){LASTQ=q;clearTimeout(QT);if(q.trim().length<3){RES=[];$('pRes').innerHTML='';return}
  QT=setTimeout(()=>{fetch('https://photon.komoot.io/api/?limit=6&lang=en&lat=-26&lon=140&q='+encodeURIComponent(q.trim())).then(r=>r.json()).then(j=>{if(LASTQ!==q)return;
