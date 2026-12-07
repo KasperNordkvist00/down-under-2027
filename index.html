@@ -631,12 +631,12 @@ function camFor(pts,maxZ,card){const f=focusFor(card);let x0=1,x1=0,y0=1,y1=0;pt
 function regionPts(i){const s=STOPS[i],r=REG[i]||.3;if(s.home){const a=STOPS.filter(s=>DEF[s.id]&&s.id!=='hcm').map(s=>s.ll);return a.length?a:STOPS.map(s=>s.ll)}return[[s.ll[0]-r,s.ll[1]-r*1.2],[s.ll[0]+r,s.ll[1]+r*1.2]]}
 const stopView=i=>camFor(regionPts(i),STOPS[i].home?6:11,true);
 // one continuous camera path per segment: starts at A, zooms out as far as the distance needs while following the vehicle, lands at E
-function makePlan(s,A,E){const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;const F=camFor(pts,11,false);const zf=Math.min(A.z,E.z,F.z+1.3);
+function makePlan(s,A,E){const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;const F=camFor(pts,11,false);const air=s.m==='plane';const zf=Math.min(A.z,E.z,F.z+(air?-.25:1.3)),fw=air?.55:.15;// flights zoom out for the big picture, ground legs stay close
  const raw=s.m==='plane'?clamp(7000+total*55,7000,11000):s.m==='small'?6000:(s.m==='boat'||s.m==='ferry'||s.m==='sail')?clamp(5500+total*2500,5500,8000):clamp(6000+total*500,6000,10000);
  const prog=k=>k<.1?(k/.1)*(k/.1)*.05:k>.9?1-((1-k)/.1)*((1-k)/.1)*.05:.05+(k-.1)/.8*.9;
  const posAt=k=>{const target=prog(k)*total;let lo=0,hi=cl.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(cl[m]<target)lo=m;else hi=m}const a=pts[lo],b=pts[hi],sl=(cl[hi]-cl[lo])||1;return{pos:lerp(a,b,clamp((target-cl[lo])/sl,0,1)),idx:lo,a,b}};
  const camAt=k=>{const o=Math.pow(Math.sin(Math.PI*clamp(k,0,1)),.75),s1=ss(k);const zb=A.z+(E.z-A.z)*s1;const z=zb+(zf-zb)*o;
-  const v=posAt(k).pos;const vx=mx(v[1]),vy=my(v[0]);let x=vx+(F.x-vx)*o*.15,y=vy+(F.y-vy)*o*.15;
+  const v=posAt(k).pos;const vx=mx(v[1]),vy=my(v[0]);let x=vx+(F.x-vx)*o*fw,y=vy+(F.y-vy)*o*fw;
   const a0=1-ss(k/.18),a1=ss((k-.82)/.18);x+=(A.x-x)*a0;y+=(A.y-y)*a0;x+=(E.x-x)*a1;y+=(E.y-y)*a1;
   const c={x,y,z,fx:A.fx+(E.fx-A.fx)*s1,fy:A.fy+(E.fy-A.fy)*s1};
   // keep the vehicle in view
