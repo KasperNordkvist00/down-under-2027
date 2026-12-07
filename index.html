@@ -315,7 +315,7 @@ let BSTOPS=[
  {ll:P.ct,z:12,name:'Cairns & Daintree',eye:'Stopp 1 · 8–12 jan · 4 nätter',hand:'Djungeltrek!',lead:'Världens äldsta tropiska regnskog, där djungeln möter revet vid Cape Tribulation.',must:['Krokodilspaning på Daintree River','Guidad djungeltrek och nattvandring','Mount Sorrow Ridge – 7 km till 680 m'],photo:['Cape tribulation.jpg','']},
  {ll:P.reef,z:11,name:'Dykvecka på revet',eye:'Stopp 2 · 12–18 jan · 6 nätter',hand:'Bli certifierade dykare',lead:'Två dagar teori och pool i Cairns, sen tre dagar och två nätter på en dykbåt ute på Outer Reef.',must:['PADI Open Water – upp till 9 dyk','Nattdyk och sova ombord','Kurs från ca 1 360 AUD/person inkl. båten'],photo:['Coral Outcrop Flynn Reef.jpg','Toby Hudson']},
  {ll:P.mag,z:12.5,name:'Magnetic Island',eye:'Stopp 3 · 18–21 jan · 3 nätter',hand:'Koalor i träden',lead:'Granitklippor, lugna vikar och vilda koalor längs Forts Walk.',must:['Forts Walk','Solnedgång i Horseshoe Bay','Kör runt ön i en öppen hyrbil'],photo:['Horseshoe Bay Stevage.jpg','Stevage']},
- {ll:P.wh,z:12.5,name:'Whitsundays',eye:'Stopp 4 · 21–25 jan · 4 nätter',hand:'Sova på båten!',lead:'74 öar i turkost vatten – och Whitehaven Beach, där sanden gnisslar under fötterna.',must:['Segla 2 dagar / 2 nätter','Utsikten över Hill Inlet','Snorkla på kantreven'],photo:['Whitehaven Beach, Whitsunday Island, Queensland.jpg','Slug69']},
+ {ll:P.wh,z:12.5,name:'Whitsundays',eye:'Stopp 4 · 21–25 jan · 4 nätter',hand:'Tre nätter på katamaran',lead:'74 öar i turkost vatten – vi bor tre nätter på en katamaran och vaknar vid nya vikar varje morgon. Whitehaven Beach, där sanden gnisslar under fötterna.',must:['3 dagar / 3 nätter på katamaran','Utsikten över Hill Inlet','Snorkla på kantreven'],photo:['Whitehaven Beach, Whitsunday Island, Queensland.jpg','Slug69']},
  {ll:P.lei,z:14,name:'Lady Elliot Island',eye:'Stopp 5 · 25–28 jan · 3 nätter',hand:'Simma med mantor',lead:'Revets sydligaste korallö – mantornas hem. I februari kläcks sköldpaddsungarna.',must:['Dyka med mantor och sköldpaddor','Sköldpaddor som lägger ägg på kvällen','Surf i Agnes Water på vägen'],photo:['Lady Elliot Island SVII.jpg','Underwater Earth / Catlin Seaview Survey']},
  {ll:P.lmk,z:12.5,name:'K’gari (Fraser Island)',eye:'Stopp 6 · 28–31 jan · 3 nätter',hand:'4WD på stranden',lead:'Världens största sandö, där regnskog växer direkt ur sanden.',must:['4WD längs 75 Mile Beach','Bada i Lake McKenzie','Flyt nedför Eli Creek'],photo:['Australia, Queensland, Fraser Island, Lake McKenzie.jpg','Lucas·G']},
  {ll:P.noo,z:12.5,name:'Noosa',eye:'Stopp 7 · 31 jan – 3 feb · 3 nätter',hand:'Surfa på Main Beach',lead:'Surfstaden med nationalparken mitt i stan.',must:['Kustleden i Noosa National Park','Kajak i Noosa Everglades','Hastings Street'],photo:['Noosa Heads Berach, QLD Nov 2013.jpg','Donaldytong']},
@@ -410,8 +410,8 @@ const DEF={
   out:[L('car','Bil tillbaka till Cairns',rev(DAIN_PTS),'ca 2,5 h',2.5,'lämna bilen i Cairns')]},
  dyk:{hub:'cns',act:18200,room:1200,free:2,in:[L('boat','Dykbåt ut till Outer Reef',REEF_PTS,'ca 2 h',2,'ingår i dykkursen')],out:[L('boat','Dykbåten tillbaka till Cairns',rev(REEF_PTS),'ca 2 h',2,'ingår')]},
  mag:{hub:'tsv',act:700,room:1150,in:[L('ferry','Färja Townsville → Magnetic Island',MAG_PTS,'ca 20 min',0.35,'ca 130–170 kr enkel',150)],out:[L('ferry','Färja tillbaka till Townsville',rev(MAG_PTS),'ca 20 min',0.35,'ca 130–170 kr',150)]},
- wh:{hub:'air',act:10000,room:1200,free:2,in:[L('sail','Segling ut i Whitsundays',[P.air,[-20.28,148.77],[-20.32,148.86],[-20.37,148.95],[-20.33,149.05],[-20.28,149.07],P.wh],'2 dagar / 2 nätter',0,'ca 4 000–6 000 kr inkl. mat')],
-  out:[L('sail','Segling tillbaka till Airlie Beach',[P.wh,[-20.18,149.04],[-20.10,148.99],[-20.08,148.92],[-20.14,148.85],[-20.22,148.77],P.air],'ingår i seglingen',0,'–')]},
+ wh:{hub:'air',act:22000,room:1200,free:3,in:[L('sail','Katamaran ut bland Whitsunday-öarna',[P.air,[-20.28,148.77],[-20.32,148.86],[-20.37,148.95],[-20.33,149.05],[-20.28,149.07],P.wh],'3 dagar / 3 nätter ombord',0,'ca 9 000–12 000 kr per person inkl. mat, egen dubbelhytt',0,{how:'<b>Så gör ni:</b> boka en 3 dagar / 3 nätter-tur på en liten katamaran (8–12 gäster) med egen hytt – mat, snorkel och stingersuits ingår oftast, och de flesta går till Whitehaven Beach och Hill Inlet. Vill ni ha båten helt för er själva går det att hyra en egen katamaran utan båtkörkort (bareboat) – det kräver lite båtvana, och man hyr oftast minst 5 nätter.'})],
+  out:[L('sail','Katamaranen tillbaka till Airlie Beach',[P.wh,[-20.18,149.04],[-20.10,148.99],[-20.08,148.92],[-20.14,148.85],[-20.22,148.77],P.air],'ingår i seglingen',0,'–')]},
  lei:{hub:'bnd',outHub:'hvb',act:1400,room:2700,in:[L('small','Småplan Bundaberg → Lady Elliot',[P.bnd,P.lei],'ca 30 min',0.5,'ca 3 600 kr t/r',3600,{arc:1})],out:[L('small','Småplan Lady Elliot → Hervey Bay',[P.lei,P.hvb],'ca 40 min',0.7,'ingår i tur/retur',0,{arc:1})]},
  kg:{hub:'hvb',outHub:'rbw',act:6800,room:1000,free:2,in:[L('ferry','Färja Hervey Bay → K’gari',[P.hvb,[-25.42,152.92],[-25.41,152.98],P.kfb],'ca 50 min',0.85,'ingår i 4WD-turen'),
    L('wd','4WD till Lake McKenzie',[P.kfb,[-25.42,153.06],P.lmk],'ca 30 min',0.5,'2–3 dagars guidad tur, ca 2 700–4 000 kr',0,{how:'<b>Så gör ni:</b> boka en guidad 4WD-tur med övernattning från Hervey Bay – ingen egen körning i sanden. Att köra själv kräver vana, särskilt tillstånd och koll på tidvattnet.'})],
@@ -478,7 +478,8 @@ function ground(A,B){if(A.hub&&B.hub&&HUBS.includes(A.hub)&&HUBS.includes(B.hub)
 function fly(A,B){if(!A.ap||!B.ap){if(km(A.ll,B.ll)<300)return null;const d=km(A.ll,B.ll),h=0.8+d/750,c=r50(900+d*0.5);return [L('plane','Flyg '+A.n+' → '+B.n,[A.ll,B.ll],'ca '+hm(h)+', ungefär',h,'ca '+fmtk(r50(c*.7))+'–'+fmtk(r50(c*1.5))+' kr',c,{arc:1})]}
  if(A.ap===B.ap)return null;const dr=domRoute(A.ap,B.ap);if(!dr)return null;return toAp(A).concat(dr,fromAp(B))}
 const OPTS={};
-function travel(A,B,key,used){const g=ground(A,B),f=fly(A,B);const gh=g?sh(g):1e9,fh=f?sh(f)+1.5:1e9;const isPass=g&&g.some(l=>l.pass);
+const MAXBUS=5;// we don't take buses longer than this – fly instead where there is a flight
+function travel(A,B,key,used){let g=ground(A,B);const f=fly(A,B);if(g&&f&&g.some(l=>l.m==='bus'&&(l.h||0)>MAXBUS))g=null;const gh=g?sh(g):1e9,fh=f?sh(f)+1.5:1e9;const isPass=g&&g.some(l=>l.pass);
  let def=!g?'fly':!f?'bus':isPass?(gh>12.5?'fly':'bus'):(gh>7&&fh<gh*.8?'fly':'bus');
  const choice=g&&f&&gh>=3.5&&fh<gh*.85;if(choice){used.push(key);OPTS[key]={bus:g,fly:f,def}}
  const ch=choice?(PLAN.alt[key]||def):def;return ((ch==='fly'?f:g)||g||f||[]).map(l=>Object.assign({},l))}
@@ -520,7 +521,7 @@ const ACTS={hcm:[['Gatumatstur på moped',1500],['Củ Chi-tunnlarna, halvdag',6
  dain:[['Krokodilkryssning på Daintree River',400],['Guidad djungeltrek och nattvandring',1400],['Mount Sorrow Ridge – 7 km till 680 m',0],['Bad i Mossman Gorge',0]],
  dyk:[['PADI Open Water inkl. 2 nätter på båten',18200],['Nattdyk och sova ombord',0]],
  mag:[['Forts Walk med vilda koalor',0],['Öppen hyrbil runt ön en dag',700],['Solnedgång i Horseshoe Bay',0]],
- wh:[['Segling 2 dagar / 2 nätter inkl. mat',10000],['Utsikten över Hill Inlet',0],['Snorkla på kantreven',0]],
+ wh:[['Katamaran 3 dagar / 3 nätter inkl. mat (egen hytt)',22000],['Utsikten över Hill Inlet',0],['Snorkla på kantreven',0]],
  lei:[['Guidat dyk eller snorkeltur med mantor',1400],['Sköldpaddor som lägger ägg på kvällen',0],['Surf i Agnes Water på vägen',0]],
  kg:[['Guidad 4WD-tur 2–3 dagar',6800],['Bada i Lake McKenzie',0],['Flyt nedför Eli Creek',0]],
  noo:[['Kustleden i Noosa National Park',0],['Kajak i Noosa Everglades',1600],['Hastings Street',0]],
@@ -630,12 +631,12 @@ function camFor(pts,maxZ,card){const f=focusFor(card);let x0=1,x1=0,y0=1,y1=0;pt
 function regionPts(i){const s=STOPS[i],r=REG[i]||.3;if(s.home){const a=STOPS.filter(s=>DEF[s.id]&&s.id!=='hcm').map(s=>s.ll);return a.length?a:STOPS.map(s=>s.ll)}return[[s.ll[0]-r,s.ll[1]-r*1.2],[s.ll[0]+r,s.ll[1]+r*1.2]]}
 const stopView=i=>camFor(regionPts(i),STOPS[i].home?6:11,true);
 // one continuous camera path per segment: starts at A, zooms out as far as the distance needs while following the vehicle, lands at E
-function makePlan(s,A,E){const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;const F=camFor(pts,11,false);const zf=Math.min(F.z,A.z,E.z);
+function makePlan(s,A,E){const pts=segPts(s),cl=cumLen(pts),total=cl[cl.length-1]||1;const F=camFor(pts,11,false);const zf=Math.min(A.z,E.z,F.z+1.3);
  const raw=s.m==='plane'?clamp(7000+total*55,7000,11000):s.m==='small'?6000:(s.m==='boat'||s.m==='ferry'||s.m==='sail')?clamp(5500+total*2500,5500,8000):clamp(6000+total*500,6000,10000);
  const prog=k=>k<.1?(k/.1)*(k/.1)*.05:k>.9?1-((1-k)/.1)*((1-k)/.1)*.05:.05+(k-.1)/.8*.9;
  const posAt=k=>{const target=prog(k)*total;let lo=0,hi=cl.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(cl[m]<target)lo=m;else hi=m}const a=pts[lo],b=pts[hi],sl=(cl[hi]-cl[lo])||1;return{pos:lerp(a,b,clamp((target-cl[lo])/sl,0,1)),idx:lo,a,b}};
  const camAt=k=>{const o=Math.pow(Math.sin(Math.PI*clamp(k,0,1)),.75),s1=ss(k);const zb=A.z+(E.z-A.z)*s1;const z=zb+(zf-zb)*o;
-  const v=posAt(k).pos;const vx=mx(v[1]),vy=my(v[0]);let x=vx+(F.x-vx)*o*.8,y=vy+(F.y-vy)*o*.8;
+  const v=posAt(k).pos;const vx=mx(v[1]),vy=my(v[0]);let x=vx+(F.x-vx)*o*.15,y=vy+(F.y-vy)*o*.15;
   const a0=1-ss(k/.18),a1=ss((k-.82)/.18);x+=(A.x-x)*a0;y+=(A.y-y)*a0;x+=(E.x-x)*a1;y+=(E.y-y)*a1;
   const c={x,y,z,fx:A.fx+(E.fx-A.fx)*s1,fy:A.fy+(E.fy-A.fy)*s1};
   // keep the vehicle in view
