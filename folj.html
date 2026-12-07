@@ -57,7 +57,7 @@ h2{font:800 30px/1.1 var(--disp);letter-spacing:-.015em;margin:0 0 6px}
 .stops li.now .dot{background:var(--red);border-color:var(--red);box-shadow:0 0 0 5px rgba(207,59,46,.2)}
 .stops li.now b{color:var(--redText)}
 .stops .when{font-family:var(--disp);color:var(--muted);font-size:16px;white-space:nowrap}
-.stops b{font-weight:700}.stops .nowtag{display:block;font-size:16px;font-weight:700;color:var(--redText)}
+.stops b{font-weight:700}.stops .booktag{display:block;font-size:16px;color:var(--reefText)}.stops .nowtag{display:block;font-size:16px;font-weight:700;color:var(--redText)}
 /* postcards */
 .post{background:var(--card);border-radius:4px;padding:10px;box-shadow:0 1px 0 var(--line),0 14px 34px -20px rgba(22,41,74,.35);margin:0 0 26px;overflow:hidden}
 .post .ph{position:relative;padding:16px 12px 12px}
@@ -228,7 +228,7 @@ function render(){const t=today(),T=J.trip,plan=J.plan||[],posts=(J.posts||[]).s
  $('upd').textContent=J.updated?'Senast uppdaterad '+fDate(J.updated):'';
  // stops list
  $('stops').innerHTML=plan.map(s=>{const cls=t>=s.to&&s.id!=='arn'?'done':(t>=s.from&&t<s.to)?'now':(s.id==='arn'&&t>=s.from?'done':'');const when=s.from===s.to?fShort(s.from):fShort(s.from)+' – '+fShort(s.to);
-  return `<li class="${cls}"><span class="dot" aria-hidden="true"></span><span><b>${esc(s.name)}</b>${cls==='now'?'<span class="nowtag">Här är vi nu</span>':''}</span><span class="when">${when}</span></li>`}).join('');
+  return `<li class="${cls}"><span class="dot" aria-hidden="true"></span><span><b>${esc(s.name)}</b>${cls==='now'?'<span class="nowtag">Här är vi nu</span>':''}${(s.legs||[]).some(l=>l.booked)?`<span class="booktag">✓ Flyget hit är bokat (${esc((s.legs.find(l=>l.booked)||{}).booked)})</span>`:''}</span><span class="when">${when}</span></li>`}).join('');
  // posts
  gallery=[];const html=posts.slice().reverse().map(p=>{const ph=(p.photos||[]);const g=ph.map(x=>{gallery.push(Object.assign({},x,{date:p.date}));return gallery.length-1});
   const grid=ph.length?`<div class="grid n${Math.min(ph.length,4)}">`+ph.slice(0,Math.min(ph.length,4)).map((x,k)=>`<button type="button" data-g="${g[k]}" aria-label="Visa bilden större${x.cap?': '+esc(x.cap):''}"><img src="${esc(x.src)}" alt="${esc(x.cap||p.place)}" loading="lazy"></button>`).join('')+`</div>`:'';
